@@ -5,7 +5,7 @@
 ## Requirements
 
 - PHP 8.2+ with the `gmp` extension
-- Laravel 12 or 13
+- Laravel 10, 11, 12 or 13 (since 2.1.0; 2.0.0 required 12+)
 
 ## Credentials
 
