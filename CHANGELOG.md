@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 - Unreleased
+## 2.0.0 - 2026-12-07
 
 Complete rewrite. See [UPGRADE.md](UPGRADE.md).
 
