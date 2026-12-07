@@ -1,5 +1,13 @@
 # Laravel CyberSource
 
+[![Latest Version](https://img.shields.io/packagist/v/deva7mad/laravel-cybersource?label=version)](https://packagist.org/packages/deva7mad/laravel-cybersource)
+[![Installs](https://img.shields.io/packagist/dt/deva7mad/laravel-cybersource?label=installs)](https://packagist.org/packages/deva7mad/laravel-cybersource/stats)
+[![Installs as a17mad](https://img.shields.io/packagist/dt/a17mad/laravel-cybersource?label=installs%20as%20a17mad%2Flaravel-cybersource)](https://packagist.org/packages/a17mad/laravel-cybersource/stats)
+[![Tests](https://github.com/deva7mad/laravel-cybersource/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/deva7mad/laravel-cybersource/actions/workflows/tests.yml)
+[![License](https://img.shields.io/packagist/l/deva7mad/laravel-cybersource)](LICENSE)
+
+> **Renamed:** this package was published as `a17mad/laravel-cybersource` from 2018 to 2026 (7,400+ installs). That name is now abandoned. Install `deva7mad/laravel-cybersource` instead; it's the same repository.
+
 Laravel integration for the [CyberSource REST API](https://developer.cybersource.com/api-reference-assets/index.html), built on the official [`cybersource/rest-client-php`](https://github.com/CyberSource/cybersource-rest-client-php) SDK.
 
 - **Payments**: authorize, sale, capture, refund, reverse, void
