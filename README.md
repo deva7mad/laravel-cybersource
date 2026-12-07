@@ -1,95 +1,202 @@
-# Laravel Cybersource SOAP & Secure Acceptance
+# Laravel CyberSource
 
-This package wraps the Cybersource Secure Acceptance & SOAP API in a convenient, easy to use package for Laravel.
+Laravel integration for the [CyberSource REST API](https://developer.cybersource.com/api-reference-assets/index.html), built on the official [`cybersource/rest-client-php`](https://github.com/CyberSource/cybersource-rest-client-php) SDK.
 
-## Getting Started
+- **Payments**: authorize, sale, capture, refund, reverse, void
+- **Unified Checkout / Microform** capture contexts, so card data goes straight from the browser to CyberSource
+- **Secure Acceptance Hosted Checkout**: server-side signed redirects and signature-verified receipts
+- Escape hatch to **any SDK API** (tokens, transaction details, reporting…) with credentials already wired
 
-These instructions will get you a copy of the project up and running on your local machine for development and testing purposes. See deployment for notes on how to deploy the project on a live system.
+Requires PHP 8.2+, Laravel 12 or 13, and the `gmp` PHP extension (required by the SDK).
 
-## Installation 
+> Upgrading from 1.x? See [UPGRADE.md](UPGRADE.md). 2.x is a rewrite. The SOAP client is gone.
 
-```
-composer require a17mad/laravel-cybersource
-```
+## Installation
 
-### If you use laravel < 5.5 you must add this to config\app.php
-```
- Providers Array 
-   JustGeeky\LaravelCybersource\Providers\LaravelCybersourceServiceProvider::class
-
- Facade Array 
-   "Cybersource" => JustGeeky\LaravelCybersource\Facades\Cybersource::class
-
+```bash
+composer require deva7mad/laravel-cybersource
+php artisan vendor:publish --tag=cybersource-config
 ```
 
-## Publishing Configuration
+Add your credentials to `.env`. REST keys come from **Business Center → Payment Configuration → Key Management** (choose a *REST – Shared Secret* key):
 
-```
-php artisan vendor:publish --tag=cybersource
-```
+```dotenv
+CYBERSOURCE_ENV=sandbox            # or production
+CYBERSOURCE_MERCHANT_ID=your_mid
+CYBERSOURCE_KEY_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+CYBERSOURCE_SECRET_KEY=base64secret=
 
-### Usage Of Secure Acceptance Form
-
-Add your Cybersource Profile Credentials 
- <br> *  config\cybersource-profiles.php
-```
-- cd into your app 
-- php artisan serve
-- Visit (http://127.0.0.1:8000/cybersource/payment/form)
-
+# Only if you use Secure Acceptance Hosted Checkout
+CYBERSOURCE_SA_PROFILE_ID=
+CYBERSOURCE_SA_ACCESS_KEY=
+CYBERSOURCE_SA_SECRET_KEY=
 ```
 
-### Usage SOAP 
+To authenticate with a `.p12` certificate instead, set `CYBERSOURCE_AUTH_TYPE=jwt`, place the file in `storage/cybersource/{merchant_id}.p12` and set `CYBERSOURCE_KEY_PASSWORD`.
 
-Example usage using Facade:
- <br> *  Create New Subscription (Receive Cybersource Profile Token)
-```
-$response = Cybersource::createSubscription(
-    $paymentToken,
-    $productId,
-    $productTotal,
-    $frequency
-);
+## Payments
 
-if($response->isValid()) {
-    $responseDetails = $response->getDetails();
-    echo $responseDetails['paySubscriptionCreateReply']['subscriptionID'];
+Request arrays use the **exact field names from the CyberSource REST API reference**, so you can copy examples from the docs. They are converted to SDK models for you. Unknown keys are ignored by the SDK, so check spelling against the reference.
+
+```php
+use JustGeeky\LaravelCybersource\Facades\Cybersource;
+
+$result = Cybersource::payments()->sale([
+    'clientReferenceInformation' => ['code' => $order->number],
+    'tokenInformation' => ['transientTokenJwt' => $request->input('transient_token')],
+    'orderInformation' => [
+        'amountDetails' => ['totalAmount' => $order->total, 'currency' => 'USD'],
+        'billTo' => [
+            'firstName' => 'Jane', 'lastName' => 'Doe', 'email' => 'jane@example.com',
+            'address1' => '1 Market St', 'locality' => 'San Francisco',
+            'administrativeArea' => 'CA', 'postalCode' => '94105', 'country' => 'US',
+        ],
+    ],
+]);
+
+if ($result->successful()) {
+    $order->markPaid($result->id());
+} elseif ($result->requiresReview()) {
+    $order->holdForReview($result->id());
 } else {
-    echo $response->error();
+    return back()->withErrors($result->message() ?? 'Payment declined.'); // $result->reason(): INSUFFICIENT_FUND, AVS_FAILED, ...
 }
 ```
 
-Get The Current Subscription Details:
+CyberSource returns **HTTP 201 for declines**, so a decline is a normal `PaymentResult`. Check `successful()`, `requiresReview()` or `declined()`. Validation, authentication and server errors throw `ApiRequestException`:
 
-```
-$response = Cybersource::getSubscriptionStatus(
-    $subscriptionID
-);
+```php
+use JustGeeky\LaravelCybersource\Exceptions\ApiRequestException;
 
-if($response->isValid()) {
-    $responseDetails = $response->getDetails();
-    echo $responseDetails['message'];
-} else {
-    echo $response->error();
+try {
+    $result = Cybersource::payments()->sale($payload);
+} catch (ApiRequestException $e) {
+    $e->statusCode(); // 400, 401, 502...
+    $e->reason();     // MISSING_FIELD, INVALID_DATA...
+    $e->details();    // [['field' => 'orderInformation.billTo.country', 'reason' => 'MISSING_FIELD']]
 }
 ```
 
-## Author
+Other operations:
 
-* **Ahmad Elkenany** - *Development* - [Linkedin](https://www.linkedin.com/in/ahmad-elkenany/)
+```php
+$payments = Cybersource::payments();
+
+$auth    = $payments->authorize($payload);                       // capture later
+$capture = $payments->capture($auth->id(), ['orderInformation' => ['amountDetails' => ['totalAmount' => '49.99', 'currency' => 'USD']]]);
+$refund  = $payments->refund($capture->id(), [...]);              // refund a capture
+$refund  = $payments->refundPayment($sale->id(), [...]);          // refund a sale() by payment id
+$payments->reverse($auth->id(), ['reversalInformation' => ['amountDetails' => ['totalAmount' => '49.99'], 'reason' => 'cancelled']]);
+$payments->void($capture->id());                                 // before settlement
+
+$result->get('processorInformation.approvalCode');               // any response field, dot notation
+$result->toArray();
+```
+
+Every method also accepts the SDK model (`CyberSource\Model\CreatePaymentRequest`, etc.) instead of an array.
+
+## Card capture without PCI scope (Unified Checkout / Microform)
+
+Don't post raw card numbers to your server. Create a capture context, let CyberSource's JavaScript collect the card, then charge the transient token it returns:
+
+```php
+// 1. Controller: render checkout
+$captureContext = Cybersource::captureContext()->unifiedCheckout([
+    'clientVersion' => '0.31',
+    'targetOrigins' => [config('app.url')],
+    'allowedCardNetworks' => ['VISA', 'MASTERCARD', 'AMEX'],
+    'allowedPaymentTypes' => ['PANENTRY', 'GOOGLEPAY', 'APPLEPAY'],
+    'country' => 'US',
+    'locale' => 'en_US',
+    'orderInformation' => ['amountDetails' => ['totalAmount' => $order->total, 'currency' => 'USD']],
+]);
+
+return view('checkout', compact('captureContext'));
+
+// 2. Front end loads Unified Checkout with $captureContext and posts back the transient token.
+
+// 3. Charge it
+Cybersource::payments()->sale([
+    'tokenInformation' => ['transientTokenJwt' => $request->input('transient_token')],
+    'orderInformation' => ['amountDetails' => ['totalAmount' => $order->total, 'currency' => 'USD']],
+]);
+```
+
+`captureContext()->microform([...])` does the same for Microform Integration. `captureContext()->parse($jwt)` verifies a capture context against CyberSource's public key and returns its payload.
+
+## Secure Acceptance Hosted Checkout
+
+The package signs **every field** you pass on the server, so the customer can't change the amount in the browser.
+
+```php
+use JustGeeky\LaravelCybersource\Facades\Cybersource;
+
+Route::post('/checkout/{order}/pay', function (Order $order) {
+    return Cybersource::secureAcceptance()->redirect([
+        'transaction_type' => 'sale',
+        'reference_number' => $order->number,
+        'amount' => $order->total,
+        'currency' => 'USD',
+        'bill_to_email' => $order->email,
+        'override_custom_receipt_page' => route('cybersource.receipt'),
+    ]);
+});
+```
+
+`redirect()` returns an auto-submitting form. Use `fields($params)` and `endpoint()` if you'd rather render your own.
+
+Handle the reply on your receipt URL. CyberSource POSTs from its own domain, so **exclude the route from CSRF**. Because session cookies are usually `SameSite=Lax`, don't rely on the session there: look the order up by reference number.
+
+```php
+use JustGeeky\LaravelCybersource\SecureAcceptance\VerifySignature;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+
+Route::post('/cybersource/receipt', function (Request $request) {
+    $reply = Cybersource::secureAcceptance()->response($request->post()); // throws if the signature is invalid
+    $order = Order::where('number', $reply->referenceNumber())->firstOrFail();
+
+    // Signed doesn't mean "the amount you expected": always compare.
+    if ($reply->accepted() && $reply->amount() === $order->total && $reply->currency() === 'USD') {
+        $order->markPaid($reply->transactionId());
+    }
+
+    return redirect()->route('orders.show', $order);
+})->name('cybersource.receipt')
+  ->middleware(VerifySignature::class)          // optional: 403 on bad signature
+  ->withoutMiddleware(ValidateCsrfToken::class);
+```
+
+`response()` keeps only signed fields. It exposes `decision()`, `accepted()`, `requiresReview()`, `cancelled()`, `reasonCode()`, `message()`, `transactionId()`, `referenceNumber()`, `amount()`, `currency()`, `paymentToken()` and `get($field)`.
+
+To customize the redirect page, run `php artisan vendor:publish --tag=cybersource-views`.
+
+## Anything else in the SDK
+
+```php
+use CyberSource\Api\TransactionDetailsApi;
+
+[$transaction] = Cybersource::api(TransactionDetailsApi::class)->getTransaction($id);
+```
+
+`api()` returns any `CyberSource\Api\*` class wired with your credentials and environment.
+
+## Logging
+
+The SDK writes its own logs. Enable them with `CYBERSOURCE_LOG=true`. Files go to `storage/logs/cybersource-*.log`, and sensitive data is masked.
+
+## Testing
+
+```bash
+composer test
+```
+
+Live sandbox tests are opt-in and use your own sandbox keys:
+
+```bash
+CYBERSOURCE_INTEGRATION=1 CYBERSOURCE_MERCHANT_ID=... CYBERSOURCE_KEY_ID=... CYBERSOURCE_SECRET_KEY=... \
+  vendor/bin/phpunit --group integration
+```
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE.md](https://github.com/a17mad/laravel-cybersource/blob/master/LICENSE) file for details
-
-## Acknowledgments
-- For Secure Acceptance Web / Mobile Check Out CyberSource DOCS at [W/M](https://www.cybersource.com/developers/getting_started/integration_methods/secure_acceptance_wm/)
-- For Secure Acceptance Silent Order POST Check Out CyberSource DOCS at [SOP](https://www.cybersource.com/developers/getting_started/integration_methods/secure_acceptance_sop/)
-
-- For SOAP Toolkit API Check Out CyberSource DOCS at [SOAP](https://www.cybersource.com/developers/getting_started/integration_methods/soap_toolkit_api/)
-
-
-## Support on Beerpay
-Hey dude! Help me out for a couple of :beers:!
-
-[![Beerpay](https://beerpay.io/deva7mad/laravel-cybersource/badge.svg?style=beer-square)](https://beerpay.io/deva7mad/laravel-cybersource)  [![Beerpay](https://beerpay.io/deva7mad/laravel-cybersource/make-wish.svg?style=flat-square)](https://beerpay.io/deva7mad/laravel-cybersource?focus=wish)
+MIT

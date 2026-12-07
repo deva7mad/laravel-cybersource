@@ -1,36 +1,16 @@
 {
     "name": "deva7mad/laravel-cybersource",
-    "description": "This package wraps the Cybersource SOAP API in a convenient, easy to use package for Laravel.",
+    "description": "Laravel integration for the CyberSource REST API: payments, Unified Checkout / Microform capture contexts and Secure Acceptance signing.",
     "type": "library",
     "keywords": [
         "cybersource",
-        "integration",
         "payments",
         "visa",
         "laravel",
-        "laravel-cybersource",
-        "cybersource payments laravel"
+        "secure-acceptance",
+        "unified-checkout",
+        "microform"
     ],
-    "require": {
-        "php": ">=5.5.9",
-        "illuminate/support": ">=5.4",
-        "besimple/soap-client": "^0.2.6"
-    },
-    "require-dev": {
-        "phpunit/phpunit": ">=7.0",
-        "mockery/mockery": "^1.0",
-        "satooshi/php-coveralls": "^2.0"
-    },
-    "autoload": {
-        "psr-4": {
-            "JustGeeky\\LaravelCybersource\\": "src"
-        }
-    },
-    "autoload-dev": {
-        "psr-4": {
-            "JustGeeky\\LaravelCybersource\\tests\\": "tests/"
-        }
-    },
     "license": "MIT",
     "authors": [
         {
@@ -39,15 +19,44 @@
             "role": "Software Engineer"
         }
     ],
+    "require": {
+        "php": "^8.2",
+        "cybersource/rest-client-php": "^0.0.79",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "require-dev": {
+        "mockery/mockery": "^1.6",
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "JustGeeky\\LaravelCybersource\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "JustGeeky\\LaravelCybersource\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
     "extra": {
         "laravel": {
             "providers": [
-                "JustGeeky\\LaravelCybersource\\Providers\\LaravelCybersourceServiceProvider"
+                "JustGeeky\\LaravelCybersource\\CybersourceServiceProvider"
             ],
             "aliases": {
                 "Cybersource": "JustGeeky\\LaravelCybersource\\Facades\\Cybersource"
             }
         }
     },
-    "minimum-stability": "dev"
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }
