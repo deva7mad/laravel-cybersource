@@ -2,7 +2,7 @@ name: tests
 
 on:
   push:
-    branches: [master, v2]
+    branches: [master]
   pull_request:
 
 jobs:
@@ -12,6 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { php: '8.2', laravel: '10.*', testbench: '8.*', insecure: true }
+          - { php: '8.3', laravel: '10.*', testbench: '8.*', insecure: true }
+          - { php: '8.2', laravel: '11.*', testbench: '9.*', insecure: true }
+          - { php: '8.4', laravel: '11.*', testbench: '9.*', insecure: true }
           - { php: '8.2', laravel: '12.*', testbench: '10.*' }
           - { php: '8.4', laravel: '12.*', testbench: '10.*' }
           - { php: '8.3', laravel: '13.*', testbench: '11.*' }
@@ -28,9 +32,16 @@ jobs:
           extensions: curl, gmp, mbstring, openssl, json
           coverage: none
 
+      # Every Laravel 10/11 release now has a security advisory, and Composer
+      # refuses to install them by default. Allow it for these test jobs only.
+      - name: Allow end-of-life Laravel versions
+        if: ${{ matrix.insecure }}
+        run: composer config audit.block-insecure false
+
       - name: Install dependencies
         run: |
-          composer require "illuminate/support:${{ matrix.laravel }}" "illuminate/contracts:${{ matrix.laravel }}" "illuminate/http:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
+          composer require "illuminate/support:${{ matrix.laravel }}" "illuminate/contracts:${{ matrix.laravel }}" "illuminate/http:${{ matrix.laravel }}" --no-interaction --no-update
+          composer require --dev "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
           composer update --prefer-dist --no-interaction --no-progress
 
       - name: Run tests

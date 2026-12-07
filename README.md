@@ -7,7 +7,9 @@ Laravel integration for the [CyberSource REST API](https://developer.cybersource
 - **Secure Acceptance Hosted Checkout**: server-side signed redirects and signature-verified receipts
 - Escape hatch to **any SDK API** (tokens, transaction details, reporting…) with credentials already wired
 
-Requires PHP 8.2+, Laravel 12 or 13, and the `gmp` PHP extension (required by the SDK).
+Requires PHP 8.2+, Laravel 10, 11, 12 or 13, and the `gmp` PHP extension (required by the SDK).
+
+> Laravel 10 and 11 no longer receive security fixes, and Composer may refuse to install their newer releases because of security advisories. They are supported so you can move off the 1.x SOAP client, but plan your Laravel upgrade too.
 
 > Upgrading from 1.x? See [UPGRADE.md](UPGRADE.md). 2.x is a rewrite. The SOAP client is gone.
 

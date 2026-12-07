@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 - 2026-12-07
+
+- Added Laravel 10 and 11 support (PHP 8.2+). Both no longer receive security fixes from Laravel; they are supported to ease migration off 1.x.
+- CI now tests Laravel 10, 11, 12 and 13.
+
 ## 2.0.0 - 2026-12-07
 
 Complete rewrite. See [UPGRADE.md](UPGRADE.md).
