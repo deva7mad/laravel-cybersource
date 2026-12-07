@@ -1,27 +1,30 @@
 <?php
 
-namespace LaravelCybersource;
+namespace JustGeeky\LaravelCybersource\Tests;
 
-use \Mockery as m;
-use JustGeeky\LaravelCybersource\Configs\Factory as ConfigsFactory;
-use JustGeeky\LaravelCybersource\Configs\ServerConfigs;
+use JustGeeky\LaravelCybersource\CybersourceServiceProvider;
+use JustGeeky\LaravelCybersource\Facades\Cybersource;
+use Orchestra\Testbench\TestCase as Orchestra;
 
-class TestCase extends \PHPUnit_Framework_TestCase {
-
-    protected $environment = 'testing';
-    protected $merchantId = 'test-merchant-id';
-    protected $merchantRefCode = 'test-merchant-code';
-    /** @var ServerConfigs */
-    protected $configs;
-
-    public function setUp()
+abstract class TestCase extends Orchestra
+{
+    protected function getPackageProviders($app): array
     {
-        $this->configs = (new ConfigsFactory())->getFromConfigFile();
+        return [CybersourceServiceProvider::class];
     }
 
-    public function tearDown()
+    protected function getPackageAliases($app): array
     {
-        m::close();
+        return ['Cybersource' => Cybersource::class];
     }
 
-} 
+    protected function defineEnvironment($app): void
+    {
+        $app['config']->set('cybersource.merchant_id', 'test_merchant');
+        $app['config']->set('cybersource.auth.http_signature.key_id', '08c94330-f618-42a3-b09d-e1e43be5efda');
+        $app['config']->set('cybersource.auth.http_signature.secret_key', base64_encode('rest-shared-secret'));
+        $app['config']->set('cybersource.secure_acceptance.profile_id', 'PROFILE-1');
+        $app['config']->set('cybersource.secure_acceptance.access_key', 'ACCESS-1');
+        $app['config']->set('cybersource.secure_acceptance.secret_key', 'sa-secret-key');
+    }
+}

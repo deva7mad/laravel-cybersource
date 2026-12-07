@@ -1,0 +1,145 @@
+<?php
+
+namespace JustGeeky\LaravelCybersource;
+
+use CyberSource\ApiClient;
+use CyberSource\Authentication\Core\MerchantConfiguration;
+use CyberSource\Configuration;
+use CyberSource\Logging\LogConfiguration;
+use JustGeeky\LaravelCybersource\Exceptions\ConfigurationException;
+
+/**
+ * Turns the Laravel config array into the SDK's MerchantConfiguration,
+ * Configuration and ApiClient, and builds SDK API classes on demand.
+ */
+class ClientFactory
+{
+    public const HOSTS = [
+        'sandbox' => 'apitest.cybersource.com',
+        'production' => 'api.cybersource.com',
+    ];
+
+    private ?ApiClient $apiClient = null;
+
+    private ?MerchantConfiguration $merchantConfig = null;
+
+    public function __construct(private readonly array $config)
+    {
+    }
+
+    /**
+     * Build any SDK API class (e.g. \CyberSource\Api\PaymentsApi) wired with credentials.
+     *
+     * @template T
+     *
+     * @param  class-string<T>  $apiClass
+     * @return T
+     */
+    public function make(string $apiClass): object
+    {
+        return new $apiClass($this->apiClient());
+    }
+
+    public function apiClient(): ApiClient
+    {
+        return $this->apiClient ??= new ApiClient($this->configuration(), $this->merchantConfiguration());
+    }
+
+    public function configuration(): Configuration
+    {
+        $configuration = new Configuration();
+        $configuration->setHost($this->host());
+
+        return $configuration;
+    }
+
+    public function merchantConfiguration(): MerchantConfiguration
+    {
+        if ($this->merchantConfig !== null) {
+            return $this->merchantConfig;
+        }
+
+        $merchantId = $this->config['merchant_id'] ?? null;
+
+        if (empty($merchantId)) {
+            throw new ConfigurationException('CYBERSOURCE_MERCHANT_ID is not set.');
+        }
+
+        $merchant = new MerchantConfiguration();
+        $merchant->setMerchantID($merchantId);
+        $merchant->setRunEnvironment($this->host());
+        $merchant->setLogConfiguration($this->logConfiguration());
+
+        $type = strtolower((string) ($this->config['auth']['type'] ?? 'http_signature'));
+
+        match ($type) {
+            'http_signature' => $this->configureHttpSignature($merchant),
+            'jwt' => $this->configureJwt($merchant),
+            default => throw new ConfigurationException("Unsupported CYBERSOURCE_AUTH_TYPE [{$type}]. Use \"http_signature\" or \"jwt\"."),
+        };
+
+        $merchant->validateMerchantData();
+
+        return $this->merchantConfig = $merchant;
+    }
+
+    public function host(): string
+    {
+        if (! empty($this->config['host'])) {
+            return $this->config['host'];
+        }
+
+        $environment = strtolower((string) ($this->config['environment'] ?? 'sandbox'));
+
+        return self::HOSTS[$environment]
+            ?? throw new ConfigurationException("Unknown CYBERSOURCE_ENV [{$environment}]. Use \"sandbox\" or \"production\", or set CYBERSOURCE_HOST.");
+    }
+
+    public function isProduction(): bool
+    {
+        return $this->host() === self::HOSTS['production'];
+    }
+
+    private function configureHttpSignature(MerchantConfiguration $merchant): void
+    {
+        $auth = $this->config['auth']['http_signature'] ?? [];
+
+        if (empty($auth['key_id']) || empty($auth['secret_key'])) {
+            throw new ConfigurationException('CYBERSOURCE_KEY_ID and CYBERSOURCE_SECRET_KEY are required for http_signature authentication.');
+        }
+
+        $merchant->setAuthenticationType('HTTP_SIGNATURE');
+        $merchant->setApiKeyID($auth['key_id']);
+        $merchant->setSecretKey($auth['secret_key']);
+    }
+
+    private function configureJwt(MerchantConfiguration $merchant): void
+    {
+        $auth = $this->config['auth']['jwt'] ?? [];
+
+        if (empty($auth['key_password'])) {
+            throw new ConfigurationException('CYBERSOURCE_KEY_PASSWORD is required for jwt authentication.');
+        }
+
+        $merchant->setAuthenticationType('JWT');
+        $merchant->setKeysDirectory($auth['keys_directory'] ?? '');
+        $merchant->setKeyFileName(($auth['key_file_name'] ?? null) ?: $merchant->getMerchantID());
+        $merchant->setKeyAlias(($auth['key_alias'] ?? null) ?: $merchant->getMerchantID());
+        $merchant->setKeyPassword($auth['key_password']);
+    }
+
+    private function logConfiguration(): LogConfiguration
+    {
+        $logging = $this->config['logging'] ?? [];
+        $directory = rtrim($logging['directory'] ?? sys_get_temp_dir(), '/\\');
+
+        $log = new LogConfiguration();
+        $log->enableLogging((bool) ($logging['enabled'] ?? false));
+        $log->setDebugLogFile($directory.DIRECTORY_SEPARATOR.'cybersource-debug.log');
+        $log->setErrorLogFile($directory.DIRECTORY_SEPARATOR.'cybersource-error.log');
+        $log->setLogLevel($logging['level'] ?? 'info');
+        $log->enableMasking((bool) ($logging['masking'] ?? true));
+
+        return $log;
+    }
+}
