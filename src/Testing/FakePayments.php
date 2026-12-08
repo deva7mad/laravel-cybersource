@@ -1,6 +1,6 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Testing;
+namespace Deva7mad\LaravelCybersource\Testing;
 
 use CyberSource\Model\AuthReversalRequest;
 use CyberSource\Model\CapturePaymentRequest;
@@ -8,10 +8,10 @@ use CyberSource\Model\CreatePaymentRequest;
 use CyberSource\Model\RefundCaptureRequest;
 use CyberSource\Model\RefundPaymentRequest;
 use CyberSource\Model\VoidPaymentRequest;
-use JustGeeky\LaravelCybersource\ClientFactory;
-use JustGeeky\LaravelCybersource\PaymentResult;
-use JustGeeky\LaravelCybersource\Payments;
-use JustGeeky\LaravelCybersource\Support\Model;
+use Deva7mad\LaravelCybersource\ClientFactory;
+use Deva7mad\LaravelCybersource\PaymentResult;
+use Deva7mad\LaravelCybersource\Payments;
+use Deva7mad\LaravelCybersource\Support\Model;
 
 /**
  * Payments that answer from Cybersource::fake() instead of calling CyberSource.

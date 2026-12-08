@@ -1,13 +1,13 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\SecureAcceptance;
+namespace Deva7mad\LaravelCybersource\SecureAcceptance;
 
 use DateTimeInterface;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
-use JustGeeky\LaravelCybersource\Exceptions\ConfigurationException;
-use JustGeeky\LaravelCybersource\Exceptions\ExpiredReplyException;
-use JustGeeky\LaravelCybersource\Exceptions\InvalidSignatureException;
+use Deva7mad\LaravelCybersource\Exceptions\ConfigurationException;
+use Deva7mad\LaravelCybersource\Exceptions\ExpiredReplyException;
+use Deva7mad\LaravelCybersource\Exceptions\InvalidSignatureException;
 
 /**
  * Secure Acceptance Hosted Checkout: build signed form fields on the server,

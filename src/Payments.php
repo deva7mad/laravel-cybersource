@@ -1,6 +1,6 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource;
+namespace Deva7mad\LaravelCybersource;
 
 use CyberSource\Api\CaptureApi;
 use CyberSource\Api\PaymentsApi;
@@ -13,8 +13,8 @@ use CyberSource\Model\CreatePaymentRequest;
 use CyberSource\Model\RefundCaptureRequest;
 use CyberSource\Model\RefundPaymentRequest;
 use CyberSource\Model\VoidPaymentRequest;
-use JustGeeky\LaravelCybersource\Exceptions\CybersourceException;
-use JustGeeky\LaravelCybersource\Support\Model;
+use Deva7mad\LaravelCybersource\Exceptions\CybersourceException;
+use Deva7mad\LaravelCybersource\Support\Model;
 use Throwable;
 
 /**

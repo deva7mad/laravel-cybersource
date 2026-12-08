@@ -1,12 +1,12 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Testing;
+namespace Deva7mad\LaravelCybersource\Testing;
 
 use CyberSource\Model\GenerateCaptureContextRequest;
 use CyberSource\Model\GenerateUnifiedCheckoutCaptureContextRequest;
-use JustGeeky\LaravelCybersource\CaptureContext;
-use JustGeeky\LaravelCybersource\ClientFactory;
-use JustGeeky\LaravelCybersource\Support\Model;
+use Deva7mad\LaravelCybersource\CaptureContext;
+use Deva7mad\LaravelCybersource\ClientFactory;
+use Deva7mad\LaravelCybersource\Support\Model;
 
 /**
  * Capture contexts that answer from Cybersource::fake(). They return an unsigned JWT-shaped

@@ -1,6 +1,6 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Support;
+namespace Deva7mad\LaravelCybersource\Support;
 
 use CyberSource\ObjectSerializer;
 

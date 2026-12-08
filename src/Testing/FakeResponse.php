@@ -1,10 +1,10 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Testing;
+namespace Deva7mad\LaravelCybersource\Testing;
 
 use CyberSource\ApiException;
-use JustGeeky\LaravelCybersource\Exceptions\CybersourceException;
-use JustGeeky\LaravelCybersource\PaymentResult;
+use Deva7mad\LaravelCybersource\Exceptions\CybersourceException;
+use Deva7mad\LaravelCybersource\PaymentResult;
 
 /**
  * A canned CyberSource answer for Cybersource::fake().

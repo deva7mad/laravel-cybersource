@@ -1,10 +1,10 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource;
+namespace Deva7mad\LaravelCybersource;
 
 use Closure;
 use CyberSource\ApiClient;
-use JustGeeky\LaravelCybersource\SecureAcceptance\SecureAcceptance;
+use Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance;
 
 /**
  * Entry point, resolved by the Cybersource facade.

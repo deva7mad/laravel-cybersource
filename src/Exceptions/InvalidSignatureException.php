@@ -1,6 +1,6 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Exceptions;
+namespace Deva7mad\LaravelCybersource\Exceptions;
 
 class InvalidSignatureException extends CybersourceException
 {

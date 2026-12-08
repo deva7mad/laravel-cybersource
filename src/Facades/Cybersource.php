@@ -1,26 +1,26 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Facades;
+namespace Deva7mad\LaravelCybersource\Facades;
 
 use Illuminate\Support\Facades\Facade;
-use JustGeeky\LaravelCybersource\SecureAcceptance\SecureAcceptance;
-use JustGeeky\LaravelCybersource\Testing\CybersourceFake;
+use Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance;
+use Deva7mad\LaravelCybersource\Testing\CybersourceFake;
 
 /**
- * @method static \JustGeeky\LaravelCybersource\Payments payments()
- * @method static \JustGeeky\LaravelCybersource\CaptureContext captureContext()
- * @method static \JustGeeky\LaravelCybersource\SecureAcceptance\SecureAcceptance secureAcceptance()
+ * @method static \Deva7mad\LaravelCybersource\Payments payments()
+ * @method static \Deva7mad\LaravelCybersource\CaptureContext captureContext()
+ * @method static \Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance secureAcceptance()
  * @method static object api(string $apiClass)
  * @method static \CyberSource\ApiClient apiClient()
- * @method static \JustGeeky\LaravelCybersource\ClientFactory factory()
+ * @method static \Deva7mad\LaravelCybersource\ClientFactory factory()
  * @method static array recorded(string|null $operation = null)
  * @method static void assertSent(string $operation, callable|null $callback = null)
  * @method static void assertNotSent(string $operation, callable|null $callback = null)
  * @method static void assertSentCount(int $count, string|null $operation = null)
  * @method static void assertNothingSent()
  *
- * @see \JustGeeky\LaravelCybersource\Cybersource
- * @see \JustGeeky\LaravelCybersource\Testing\CybersourceFake
+ * @see \Deva7mad\LaravelCybersource\Cybersource
+ * @see \Deva7mad\LaravelCybersource\Testing\CybersourceFake
  */
 class Cybersource extends Facade
 {
@@ -49,6 +49,6 @@ class Cybersource extends Facade
 
     protected static function getFacadeAccessor(): string
     {
-        return \JustGeeky\LaravelCybersource\Cybersource::class;
+        return \Deva7mad\LaravelCybersource\Cybersource::class;
     }
 }
