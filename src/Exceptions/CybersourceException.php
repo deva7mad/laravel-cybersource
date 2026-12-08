@@ -27,7 +27,18 @@ class CybersourceException extends RuntimeException
         }
 
         $body = is_array($body) ? $body : [];
-        $message = $body['message'] ?? $body['response']['rmsg'] ?? $e->getMessage();
+
+        // Authentication failures put the error in response.rmsg. With JWT auth that is itself
+        // a JSON string ({"error":"UNAUTHORIZED_USER","error_description":"UNAUTHORIZED USER"}).
+        $rmsg = $body['response']['rmsg'] ?? null;
+        if (is_string($rmsg) && is_array($nested = json_decode($rmsg, true))) {
+            $rmsg = $nested['error_description'] ?? $nested['message'] ?? $nested['error'] ?? $rmsg;
+            if (isset($nested['error']) && is_string($nested['error'])) {
+                $body['reason'] ??= $nested['error'];
+            }
+        }
+
+        $message = $body['message'] ?? $rmsg ?? $e->getMessage();
 
         $exception = new ApiRequestException($message ?: 'CyberSource request failed.', (int) $e->getCode(), $e);
         $exception->response = $body;

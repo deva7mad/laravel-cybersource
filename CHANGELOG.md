@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.1 - 2026-12-08
+
+### Fixed
+- **Readable JWT authentication errors.** When CyberSource rejects JWT credentials, it nests a JSON string in `response.rmsg`. `ApiRequestException` now shows `UNAUTHORIZED USER` instead of the raw `{"error":"UNAUTHORIZED_USER",…}`, and `reason()` returns `UNAUTHORIZED_USER`. This also affects `php artisan cybersource:check`. Verified against a live sandbox response.
+
 ## 2.7.0 - 2026-12-08
 
 ### Added
