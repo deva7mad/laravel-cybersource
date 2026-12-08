@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.0 - 2026-12-08
+
+### Added
+- **Webhooks.** With `CYBERSOURCE_WEBHOOKS=true`, `POST /cybersource/webhook` verifies each notification's `v-c-signature` and fires `Deva7mad\LaravelCybersource\Events\WebhookReceived`. `/cybersource/webhook/health` answers CyberSource's health check.
+  - `WebhookVerifier` computes HMAC-SHA256 over `t.payload` with the base64-decoded key, accepting a signature over the payload member or the raw body. It compares in constant time and has a 5-minute timestamp window (`CYBERSOURCE_WEBHOOK_TOLERANCE`). It supports two keys for yearly rotation and reads the payload member byte for byte. It verifies CyberSource's documented example.
+  - `Notification`: `eventType()`, `is()` with wildcards, `data()`, `payload()`, `id()` for skipping retries, and envelope fields.
+  - Rejections answer 401 and are logged with a reason (`InvalidWebhookException::reason()`).
+  - `Testing\InteractsWithCybersourceWebhooks`: `postCybersourceWebhook()` and `postCybersourceWebhookBody()` for app tests.
+- README "Webhooks" section, including how to create the signing key and the subscription through `Cybersource::api()`.
+
 ## 2.4.0 - 2026-12-08
 
 ### Changed

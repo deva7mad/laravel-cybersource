@@ -2,9 +2,12 @@
 
 namespace Deva7mad\LaravelCybersource;
 
+use Deva7mad\LaravelCybersource\Http\WebhookController;
+use Deva7mad\LaravelCybersource\Http\WebhookHealthController;
+use Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance;
+use Deva7mad\LaravelCybersource\Webhooks\WebhookVerifier;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
-use Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance;
 
 class CybersourceServiceProvider extends ServiceProvider
 {
@@ -27,6 +30,10 @@ class CybersourceServiceProvider extends ServiceProvider
 
         $this->app->alias(Cybersource::class, 'cybersource');
 
+        $this->app->singleton(WebhookVerifier::class, fn (Application $app) => WebhookVerifier::fromConfig(
+            (array) $app['config']->get('cybersource.webhooks', [])
+        ));
+
         // Deprecated (removed in 3.0): resolving services by their pre-2.4 JustGeeky class
         // names returns the same singletons. See src/deprecated-namespace.php.
         foreach ([Cybersource::class, ClientFactory::class, SecureAcceptance::class] as $service) {
@@ -37,6 +44,21 @@ class CybersourceServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'cybersource');
+
+        $webhooks = (array) $this->app['config']->get('cybersource.webhooks', []);
+        if ($webhooks['enabled'] ?? false) {
+            $path = trim((string) ($webhooks['path'] ?? 'cybersource/webhook'), '/');
+            $router = $this->app['router'];
+
+            // Not in the "web" group: CyberSource can't send a CSRF token or session cookie.
+            $router->post($path, WebhookController::class)
+                ->middleware((array) ($webhooks['middleware'] ?? []))
+                ->name('cybersource.webhook');
+
+            $router->match(['GET', 'POST', 'HEAD'], $path.'/health', WebhookHealthController::class)
+                ->middleware((array) ($webhooks['middleware'] ?? []))
+                ->name('cybersource.webhook.health');
+        }
 
         if ($this->app->runningInConsole()) {
             $this->publishes([

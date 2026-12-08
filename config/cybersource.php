@@ -98,4 +98,36 @@ return [
         'max_reply_age' => env('CYBERSOURCE_SA_MAX_REPLY_AGE'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Webhooks
+    |--------------------------------------------------------------------------
+    |
+    | CyberSource notifications (settlements, refunds, fraud review decisions,
+    | token updates…). When enabled, POST {path} verifies each notification's
+    | signature and fires Deva7mad\LaravelCybersource\Events\WebhookReceived,
+    | and {path}/health answers 200 for the subscription's health check URL.
+    |
+    | The key is your webhook "digital signature key" (POST /kms/egress/v2/keys-sym):
+    | its keyId and base64 secret. Keys expire yearly; while rotating, put the old
+    | one in the PREVIOUS variables so notifications signed with either verify.
+    |
+    */
+
+    'webhooks' => [
+        'enabled' => (bool) env('CYBERSOURCE_WEBHOOKS', false),
+        'path' => env('CYBERSOURCE_WEBHOOK_PATH', 'cybersource/webhook'),
+
+        'keys' => [
+            ['id' => env('CYBERSOURCE_WEBHOOK_KEY_ID'), 'secret' => env('CYBERSOURCE_WEBHOOK_SECRET')],
+            ['id' => env('CYBERSOURCE_WEBHOOK_PREVIOUS_KEY_ID'), 'secret' => env('CYBERSOURCE_WEBHOOK_PREVIOUS_SECRET')],
+        ],
+
+        // Seconds the signature time may differ from now, either way. Null or 0 disables.
+        'tolerance' => env('CYBERSOURCE_WEBHOOK_TOLERANCE', 300),
+
+        // Extra middleware for the webhook routes, e.g. ['throttle:120,1'].
+        'middleware' => [],
+    ],
+
 ];
