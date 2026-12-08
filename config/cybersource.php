@@ -24,8 +24,10 @@ return [
     | REST API authentication
     |--------------------------------------------------------------------------
     |
-    | "http_signature" uses a REST shared-secret key (key id + secret).
-    | "jwt" uses a .p12 certificate generated in the Business Center.
+    | "http_signature" signs each request with a REST shared-secret key.
+    | "jwt" sends a JSON Web Token, signed either with a .p12 certificate
+    | (CYBERSOURCE_JWT_KEY_TYPE=p12, the default) or with the same REST
+    | shared-secret key (CYBERSOURCE_JWT_KEY_TYPE=shared_secret).
     |
     */
 
@@ -38,7 +40,14 @@ return [
         ],
 
         'jwt' => [
-            // Directory that contains the .p12 file, and the file name without extension.
+            // "p12" (certificate) or "shared_secret" (REST shared-secret key).
+            'key_type' => env('CYBERSOURCE_JWT_KEY_TYPE', 'p12'),
+
+            // shared_secret: the same key id and secret as http_signature.
+            'key_id' => env('CYBERSOURCE_KEY_ID'),
+            'secret_key' => env('CYBERSOURCE_SECRET_KEY'),
+
+            // p12: directory that contains the .p12 file, and the file name without extension.
             'keys_directory' => env('CYBERSOURCE_KEYS_DIRECTORY', storage_path('cybersource')),
             'key_file_name' => env('CYBERSOURCE_KEY_FILE_NAME'),
             'key_alias' => env('CYBERSOURCE_KEY_ALIAS'),

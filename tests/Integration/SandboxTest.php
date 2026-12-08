@@ -32,6 +32,11 @@ class SandboxTest extends TestCase
         $app['config']->set('cybersource.merchant_id', getenv('CYBERSOURCE_MERCHANT_ID'));
         $app['config']->set('cybersource.auth.http_signature.key_id', getenv('CYBERSOURCE_KEY_ID'));
         $app['config']->set('cybersource.auth.http_signature.secret_key', getenv('CYBERSOURCE_SECRET_KEY'));
+        // Optional: CYBERSOURCE_AUTH_TYPE=jwt CYBERSOURCE_JWT_KEY_TYPE=shared_secret to test JWT auth.
+        $app['config']->set('cybersource.auth.type', getenv('CYBERSOURCE_AUTH_TYPE') ?: 'http_signature');
+        $app['config']->set('cybersource.auth.jwt.key_type', getenv('CYBERSOURCE_JWT_KEY_TYPE') ?: 'p12');
+        $app['config']->set('cybersource.auth.jwt.key_id', getenv('CYBERSOURCE_KEY_ID'));
+        $app['config']->set('cybersource.auth.jwt.secret_key', getenv('CYBERSOURCE_SECRET_KEY'));
     }
 
     #[Test]
