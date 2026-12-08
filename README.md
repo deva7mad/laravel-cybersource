@@ -18,6 +18,7 @@ Built on the official [`cybersource/rest-client-php`](https://github.com/CyberSo
 [Payments API](#-payments-api) ·
 [Unified Checkout](#-unified-checkout--microform) ·
 [Hosted Checkout](#-secure-acceptance-hosted-checkout) ·
+[Testing](#-testing-your-app) ·
 [Configuration](#-configuration) ·
 [FAQ](#-faq)
 
@@ -35,6 +36,7 @@ Built on the official [`cybersource/rest-client-php`](https://github.com/CyberSo
 | 🔁 | **Secure Acceptance Hosted Checkout** | Redirect to CyberSource's payment page. Every field is signed, so customers can't change the amount |
 | ✅ | **Verified replies** | Signature checks, a `VerifySignature` middleware and an optional replay guard |
 | 🧰 | **Any SDK API** | `Cybersource::api(...)` gives you tokens, transaction details, reporting and more, already authenticated |
+| 🎭 | **`Cybersource::fake()`** | Test your checkout without network calls: canned approvals, declines and errors, plus assertions |
 | 🧪 | **Tested** | PHP 8.2–8.4 × Laravel 10–13 in CI, plus PHPStan and a weekly run against new SDK releases |
 
 ## 🚀 Quick start
@@ -377,6 +379,85 @@ use CyberSource\Api\TransactionDetailsApi;
 [$transaction] = Cybersource::api(TransactionDetailsApi::class)->getTransaction($id);
 ```
 
+## 🎭 Testing your app
+
+`Cybersource::fake()` swaps the package for a fake in your tests, like Laravel's `Http::fake()`. Nothing reaches CyberSource, no credentials are needed, and every payment is approved unless you say otherwise:
+
+```php
+use JustGeeky\LaravelCybersource\Facades\Cybersource;
+use JustGeeky\LaravelCybersource\Testing\FakeResponse;
+
+public function test_checkout_charges_the_order_total(): void
+{
+    Cybersource::fake();
+
+    $this->post('/checkout', ['transient_token' => 'eyJ...'])->assertRedirect('/thanks');
+
+    Cybersource::assertSent('sale', fn (array $request) =>
+        $request['orderInformation']['amountDetails']['totalAmount'] === '49.99'
+    );
+}
+
+public function test_declined_card_shows_an_error(): void
+{
+    Cybersource::fake(['sale' => FakeResponse::declined('INSUFFICIENT_FUND')]);
+
+    $this->post('/checkout', ['transient_token' => 'eyJ...'])->assertSessionHasErrors();
+
+    Cybersource::assertNotSent('capture');
+}
+```
+
+<details>
+<summary><b>📋 Canned responses</b></summary>
+
+Key responses by operation: `authorize`, `sale`, `create`, `capture`, `refund`, `refundPayment`, `reverse`, `void`, `unifiedCheckout`, `microform`, or `'*'` for all of them.
+
+| Response | Result |
+|---|---|
+| *(nothing)* or `FakeResponse::approved()` | `AUTHORIZED` for payments, `PENDING` for captures and refunds, `REVERSED`, `VOIDED` |
+| `FakeResponse::declined('INSUFFICIENT_FUND')` | `DECLINED` with that reason, returned normally, like a real decline |
+| `FakeResponse::review()` | `AUTHORIZED_PENDING_REVIEW` |
+| `FakeResponse::status('PARTIAL_AUTHORIZED')` | Any status |
+| `FakeResponse::error(400, 'MISSING_FIELD', '...')` | Throws `ApiRequestException`, like a real validation, auth or server error |
+| `['processorInformation' => ['approvalCode' => '831000']]` | Approved, with these fields added to the response |
+| `fn (array $request, string $operation, ?string $id) => ...` | Decide per request: return any of the above |
+| `new \RuntimeException(...)` | Thrown, e.g. to simulate a network failure |
+| A string, for `unifiedCheckout` / `microform` | Returned as the capture context. By default you get a fake JWT whose payload holds your request |
+
+```php
+Cybersource::fake([
+    'sale' => fn (array $request) => $request['orderInformation']['amountDetails']['totalAmount'] > 1000
+        ? FakeResponse::review()
+        : FakeResponse::approved(),
+    'refund' => FakeResponse::error(502, 'SERVER_ERROR', 'Processor timeout'),
+]);
+```
+
+Responses echo your `clientReferenceInformation.code` and amount, and get a 22-digit id shaped like CyberSource's, so code that stores `$result->id()` works unchanged.
+
+</details>
+
+<details>
+<summary><b>✅ Assertions</b></summary>
+
+```php
+Cybersource::assertSent('capture');
+Cybersource::assertSent('capture', fn (array $request, PaymentResult $result, ?string $id) => $id === $order->payment_id);
+Cybersource::assertNotSent('refund');
+Cybersource::assertSentCount(2);            // all operations
+Cybersource::assertSentCount(1, 'sale');    // one operation
+Cybersource::assertNothingSent();
+Cybersource::recorded('sale');              // [['operation', 'request', 'id', 'result'], ...]
+```
+
+Requests are recorded as they would be sent: `sale()` sets `processingInformation.capture = true`, and SDK models are converted to arrays. Calls that throw are recorded too.
+
+</details>
+
+> [!NOTE]
+> While faked, `Cybersource::api(...)` throws instead of calling CyberSource for real. Mock those calls yourself. `secureAcceptance()` keeps working normally, because it only signs locally.
+
 ## 🔧 Configuration
 
 <details>
@@ -467,7 +548,7 @@ That's expected. CyberSource answers declines with HTTP 201 and `status: DECLINE
 <details>
 <summary><b>How do I test without real money?</b></summary>
 
-Use `CYBERSOURCE_ENV=sandbox` with sandbox keys from a free account at [developer.cybersource.com](https://developer.cybersource.com/), and CyberSource's test card numbers (e.g. `4111 1111 1111 1111`).
+In automated tests, use [`Cybersource::fake()`](#-testing-your-app): no network and no credentials. To try the real thing, use `CYBERSOURCE_ENV=sandbox` with sandbox keys from a free account at [developer.cybersource.com](https://developer.cybersource.com/), and CyberSource's test card numbers (e.g. `4111 1111 1111 1111`).
 
 </details>
 
