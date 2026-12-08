@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laravel CyberSource: card payments for Laravel</title>
+  <meta name="description" content="Take card payments in Laravel with CyberSource: Secure Acceptance hosted checkout, Unified Checkout and Microform, and the Payments API, built on the official REST SDK.">
+  <meta property="og:title" content="Laravel CyberSource: card payments for Laravel">
+  <meta property="og:description" content="Take card payments in Laravel with CyberSource: Secure Acceptance hosted checkout, Unified Checkout and Microform, and the Payments API, built on the official REST SDK.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://deva7mad.github.io/laravel-cybersource/">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://deva7mad.github.io/laravel-cybersource/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236366f1'/%3E%3Crect x='12' y='19' width='40' height='27' rx='4' fill='none' stroke='%23ffffff' stroke-width='3.5'/%3E%3Cpath d='M12 27 H52' stroke='%23ffffff' stroke-width='5'/%3E%3Cpath d='M18 38 H30' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.5.1/github-markdown.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root { --bg: #ffffff; --bar: #111827; --bar-fg: #e5e7eb; --accent: #6366f1; --accent-fg: #ffffff; --line: #d0d7de; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --line: #30363d; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); }
+    header.site { position: sticky; top: 0; z-index: 10; background: var(--bar); color: var(--bar-fg);
+      padding: 12px max(16px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      font: 600 15px/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    header.site .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+    header.site .brand svg { flex: none; }
+    header.site nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+    header.site nav a { color: var(--bar-fg); text-decoration: none; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.08); font-weight: 500; font-size: 14px; }
+    header.site nav a:hover, header.site nav a:focus-visible { background: var(--accent); color: var(--accent-fg); outline: none; }
+    main.markdown-body { max-width: 980px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left)) 64px; }
+    main.markdown-body pre.mermaid { background: transparent; text-align: center; }
+    main.markdown-body details { margin-bottom: 16px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; }
+    main.markdown-body details[open] { padding-bottom: 4px; }
+    main.markdown-body summary { cursor: pointer; padding: 4px 0; }
+    .markdown-alert { padding: 8px 16px; margin-bottom: 16px; border-left: .25em solid var(--line); border-radius: 0 6px 6px 0; }
+    .markdown-alert-title { font-weight: 600; margin: 0 0 4px; }
+    .markdown-alert-note { border-color: #0969da; } .markdown-alert-note .markdown-alert-title { color: #0969da; }
+    .markdown-alert-tip { border-color: #1a7f37; } .markdown-alert-tip .markdown-alert-title { color: #1a7f37; }
+    .markdown-alert-important { border-color: #8250df; } .markdown-alert-important .markdown-alert-title { color: #8250df; }
+    .markdown-alert-warning { border-color: #9a6700; } .markdown-alert-warning .markdown-alert-title { color: #9a6700; }
+    .markdown-alert-caution { border-color: #cf222e; } .markdown-alert-caution .markdown-alert-title { color: #cf222e; }
+    footer.site { border-top: 1px solid var(--line); color: #8b949e; text-align: center; padding: 20px 16px 32px;
+      font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    footer.site a { color: inherit; }
+    .loading { color: #8b949e; }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="./">
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#6366f1"/><rect x="12" y="19" width="40" height="27" rx="4" fill="none" stroke="#ffffff" stroke-width="3.5"/><path d="M12 27 H52" stroke="#ffffff" stroke-width="5"/><path d="M18 38 H30" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/></svg>
+      <span>Laravel CyberSource</span>
+    </a>
+    <nav aria-label="Project links">
+      <a href="https://packagist.org/packages/deva7mad/laravel-cybersource">Packagist</a>
+      <a href="https://github.com/deva7mad/laravel-cybersource">GitHub</a>
+      <a href="https://github.com/deva7mad/laravel-cybersource/releases">Releases</a>
+      <a href="https://github.com/deva7mad/laravel-cybersource/blob/master/CHANGELOG.md">Changelog</a>
+    </nav>
+  </header>
+
+  <main id="content" class="markdown-body"><p class="loading">Loading the documentation…</p></main>
+
+  <footer class="site">
+    MIT © <a href="https://github.com/deva7mad">Ahmad Elkenany</a> ·
+    <a href="https://github.com/deva7mad/laravel-cybersource/edit/master/README.md">Edit this page</a>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/php.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/ini.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+  <script>
+    (async () => {
+      const repo = "https://github.com/deva7mad/laravel-cybersource";
+      const main = document.getElementById("content");
+      const slug = (text) => text.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+      try {
+        const res = await fetch("README.md", { cache: "no-cache" });
+        if (!res.ok) throw new Error(res.status);
+        main.innerHTML = marked.parse(await res.text(), { gfm: true });
+      } catch (e) {
+        main.innerHTML = '<p>The documentation could not be loaded. Read it on <a href="' + repo + '#readme">GitHub</a>.</p>';
+        return;
+      }
+
+      // headings: GitHub-style ids, so the README's own anchor links work
+      const seen = {};
+      main.querySelectorAll("h1, h2, h3, h4").forEach((h) => {
+        let id = slug(h.textContent);
+        seen[id] = (seen[id] ?? -1) + 1;
+        if (seen[id]) id += "-" + seen[id];
+        h.id = id;
+      });
+
+      // relative links to repo files point at GitHub
+      main.querySelectorAll("a[href]").forEach((a) => {
+        const href = a.getAttribute("href");
+        if (!/^([a-z]+:|#|\/\/)/i.test(href)) a.href = repo + "/blob/master/" + href.replace(/^\.\//, "");
+        if (/^https?:/i.test(a.href) && !a.href.startsWith(location.origin)) a.rel = "noopener";
+      });
+
+      // GitHub alerts: > [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION]
+      main.querySelectorAll("blockquote").forEach((q) => {
+        const first = q.querySelector("p");
+        const m = first && first.innerHTML.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(<br>)?/);
+        if (!m) return;
+        first.innerHTML = first.innerHTML.slice(m[0].length);
+        const div = document.createElement("div");
+        div.className = "markdown-alert markdown-alert-" + m[1].toLowerCase();
+        div.innerHTML = '<p class="markdown-alert-title">' + m[1][0] + m[1].slice(1).toLowerCase() + "</p>" + q.innerHTML;
+        q.replaceWith(div);
+      });
+
+      // diagrams and code
+      main.querySelectorAll("pre > code.language-mermaid").forEach((code) => {
+        const pre = document.createElement("pre");
+        pre.className = "mermaid";
+        pre.textContent = code.textContent;
+        code.parentElement.replaceWith(pre);
+      });
+      main.querySelectorAll("pre > code").forEach((el) => hljs.highlightElement(el));
+
+      // Mermaid can't measure diagrams inside closed <details>: open those while drawing, then close them again.
+      const closed = [...main.querySelectorAll("details:not([open])")].filter((d) => d.querySelector("pre.mermaid"));
+      closed.forEach((d) => (d.open = true));
+      const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default", securityLevel: "strict" });
+      try { await mermaid.run({ querySelector: "pre.mermaid" }); } finally { closed.forEach((d) => (d.open = false)); }
+
+      // jump to the linked heading only once images have their size, or the content shifts after the jump
+      await Promise.all([...main.querySelectorAll("img")].map((img) => img.complete ? null : new Promise((done) => {
+        img.addEventListener("load", done, { once: true });
+        img.addEventListener("error", done, { once: true });
+      })));
+      if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+    })();
+  </script>
+</body>
+</html>

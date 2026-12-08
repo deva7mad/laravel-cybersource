@@ -11,6 +11,7 @@ Built on the official [`cybersource/rest-client-php`](https://github.com/CyberSo
 [![Installs as a17mad](https://img.shields.io/packagist/dt/a17mad/laravel-cybersource?label=installs%20as%20a17mad%2Flaravel-cybersource)](https://packagist.org/packages/a17mad/laravel-cybersource/stats)
 [![Tests](https://github.com/deva7mad/laravel-cybersource/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/deva7mad/laravel-cybersource/actions/workflows/tests.yml)
 [![License](https://img.shields.io/packagist/l/deva7mad/laravel-cybersource)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-site-6366f1)](https://deva7mad.github.io/laravel-cybersource/)
 
 [Quick start](#-quick-start) ·
 [Choose a checkout](#-which-checkout-should-i-use) ·
