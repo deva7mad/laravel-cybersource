@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.7.0 - 2026-12-08
+
+### Added
+- **`php artisan cybersource:check`** checks your setup in three steps:
+  - **Configuration:** what's set, with secrets masked, and whether the SDK accepts it.
+  - **Authentication:** one signed, read-only request; 401/403 means wrong credentials, with the usual causes listed.
+  - **Test payment, sandbox only:** a 1.00 authorization with the test card, reversed immediately. It never runs against production.
+
+  It also flags half-configured Secure Acceptance and webhooks without a signing key. Options: `--skip-payment` and `--currency=`. It exits 1 on any failure.
+
+### Changed
+- `illuminate/console` is now a declared dependency (it was already part of every Laravel app).
+
 ## 2.6.0 - 2026-12-08
 
 ### Added
