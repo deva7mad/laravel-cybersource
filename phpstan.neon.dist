@@ -3,3 +3,6 @@ parameters:
     paths:
         - src
         - config
+    ignoreErrors:
+        # Test helpers for apps; the package itself never uses them.
+        - identifier: trait.unused

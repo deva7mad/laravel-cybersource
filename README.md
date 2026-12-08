@@ -18,6 +18,7 @@ Built on the official [`cybersource/rest-client-php`](https://github.com/CyberSo
 [Payments API](#-payments-api) ·
 [Unified Checkout](#-unified-checkout--microform) ·
 [Hosted Checkout](#-secure-acceptance-hosted-checkout) ·
+[Webhooks](#-webhooks) ·
 [Testing](#-testing-your-app) ·
 [Configuration](#-configuration) ·
 [FAQ](#-faq)
@@ -36,6 +37,7 @@ Built on the official [`cybersource/rest-client-php`](https://github.com/CyberSo
 | 🔁 | **Secure Acceptance Hosted Checkout** | Redirect to CyberSource's payment page. Every field is signed, so customers can't change the amount |
 | ✅ | **Verified replies** | Signature checks, a `VerifySignature` middleware and an optional replay guard |
 | 🧰 | **Any SDK API** | `Cybersource::api(...)` gives you tokens, transaction details, reporting and more, already authenticated |
+| 📬 | **Webhooks** | Verified CyberSource notifications (settlements, refunds, fraud decisions…) as Laravel events |
 | 🎭 | **`Cybersource::fake()`** | Test your checkout without network calls: canned approvals, declines and errors, plus assertions |
 | 🧪 | **Tested** | PHP 8.2–8.4 × Laravel 10–13 in CI, plus PHPStan and a weekly run against new SDK releases |
 
@@ -369,6 +371,145 @@ A valid signed reply can reach you more than once. CyberSource may post it to bo
 
 </details>
 
+## 📬 Webhooks
+
+CyberSource can notify your app about what happens after checkout: captures settling, refunds completing, fraud review decisions, network token updates and more. The package verifies each notification's signature and turns it into a Laravel event.
+
+**1. Enable the routes** in `.env`, with your webhook signing key (step 3 shows how to create one):
+
+```dotenv
+CYBERSOURCE_WEBHOOKS=true
+CYBERSOURCE_WEBHOOK_KEY_ID=bdc0fe52-091e-b0d6-e053-34b8d30a0504
+CYBERSOURCE_WEBHOOK_SECRET=u3qgvoaJ73rLJdPLTU3moxrXyNZA4eo5dklKtIXhsAE=
+```
+
+That registers `POST /cybersource/webhook` for notifications and `/cybersource/webhook/health` for CyberSource's health check. Neither is in the `web` middleware group, so no CSRF exclusion is needed.
+
+**2. Listen for the event:**
+
+```php
+use Deva7mad\LaravelCybersource\Events\WebhookReceived;
+use Illuminate\Support\Facades\Event;
+
+Event::listen(function (WebhookReceived $event) {
+    $notification = $event->notification;
+
+    if ($notification->is('payments.refund.status.updated')) {
+        Refund::where('cybersource_id', $notification->data('id'))->update(['status' => 'settled']);
+    }
+
+    if ($notification->is('risk.casemanagement.decision.*')) {
+        // fraud review finished: accept or reject the held order
+    }
+});
+```
+
+Unsigned, forged or stale notifications get a 401 and never reach your listeners. Each rejection is logged with its reason.
+
+> [!IMPORTANT]
+> CyberSource retries a notification if your app doesn't answer 2xx, so the same event can arrive more than once. Store `$notification->id()` (it stays the same across retries) and skip ones you've already handled. For slow work, dispatch a queued job from the listener so the response stays fast.
+
+<details>
+<summary><b>3. Create the signing key and the subscription</b></summary>
+
+You need two things from CyberSource: a **digital signature key**, which signs notifications, and a **subscription** that says which events to send where. Both are created through CyberSource's REST API, which `Cybersource::api()` gives you already authenticated. These calls follow CyberSource's [webhooks guide](https://developer.cybersource.com/docs/cybs/en-us/webhooks/implementation/all/rest/webhooks.html); they aren't covered by this package's tests.
+
+```php
+use CyberSource\Api\CreateNewWebhooksApi;
+use CyberSource\Model\CreateWebhook;
+use CyberSource\Model\SaveSymEgressKey;
+use Deva7mad\LaravelCybersource\Support\Model;
+
+$webhooks = Cybersource::api(CreateNewWebhooksApi::class);
+$merchant = config('cybersource.merchant_id');
+
+// The key: put keyInformation.keyId and keyInformation.key in .env (step 1). It expires after a year.
+[$key] = $webhooks->saveSymEgressKey(null, null, null, Model::make([
+    'clientRequestAction' => 'CREATE',
+    'keyInformation' => [
+        'provider' => $merchant, 'tenant' => 'nrtd', 'keyType' => 'sharedSecret',
+        'organizationId' => $merchant, 'expiryDuration' => '365',
+    ],
+], SaveSymEgressKey::class));
+
+// The subscription: the health check URL activates it automatically.
+[$subscription] = $webhooks->createWebhookSubscription(Model::make([
+    'name' => config('app.name'),
+    'organizationId' => $merchant,
+    'products' => [['productId' => 'payments', 'eventTypes' => [
+        'payments.capture.status.updated', 'payments.refund.status.updated',
+    ]]],
+    'webhookUrl' => route('cybersource.webhook'),
+    'healthCheckUrl' => route('cybersource.webhook.health'),
+    'securityPolicy' => ['securityType' => 'KEY'],
+], CreateWebhook::class));
+```
+
+Event types are listed per product in CyberSource's guide, for example `payments.authorization.status.reviewed`, `payments.void.status.accepted`, `risk.casemanagement.decision.accept` and `tms.networktoken.updated`.
+
+</details>
+
+<details>
+<summary><b>📋 Reading a notification</b></summary>
+
+| Method | Returns |
+|---|---|
+| `eventType()` | e.g. `payments.capture.status.updated` |
+| `is('payments.refund.*', ...)` | Whether the event type matches any name or wildcard pattern |
+| `data()` / `data('id')` | The payload's `data`, or one field of it in dot notation. For payment events, `id` is the transaction id |
+| `id()` | A stable id for skipping retries: the notification id, or a hash of the body without the retry counter |
+| `retryNumber()` | `0` for the first delivery |
+| `webhookId()`, `notificationId()`, `eventDate()`, `organizationId()` | Envelope fields |
+| `payload()` | Every payload entry, always as a list |
+| `get('any.field')`, `toArray()`, `raw()` | Anything else, or the exact body |
+
+</details>
+
+<details>
+<summary><b>🔐 How verification works, and rotating keys</b></summary>
+
+CyberSource sends `v-c-signature: t=<ms>;keyId=<id>;sig=<base64>`. The package checks that `sig` is the HMAC-SHA256 of `t + "." + payload`, keyed with your base64-decoded secret, and compares in constant time. CyberSource's docs sign the notification's `payload` member and some of its integrations sign the whole body, so a signature over either is accepted. The `payload` member is read byte for byte from the original body, because re-encoding the JSON could change it.
+
+The signature time must be within 5 minutes of your server's clock (`CYBERSOURCE_WEBHOOK_TOLERANCE`), which stops old notifications from being replayed. If *every* notification is rejected as `expired`, check your server's clock.
+
+Signing keys expire after a year. To rotate, create the new key, move the old values to `CYBERSOURCE_WEBHOOK_PREVIOUS_KEY_ID` / `CYBERSOURCE_WEBHOOK_PREVIOUS_SECRET`, and put the new ones in the main variables. Notifications signed with either key verify until you remove the old one.
+
+Notifications that use CyberSource's message-level encryption arrive with an encrypted payload. The signature still verifies, but decrypting the payload is up to you.
+
+</details>
+
+<details>
+<summary><b>🧪 Testing your webhook handling</b></summary>
+
+`InteractsWithCybersourceWebhooks` posts correctly signed notifications through the real route. It uses your configured key, or a throwaway one, and registers the routes in tests even when `CYBERSOURCE_WEBHOOKS` is off.
+
+```php
+use Deva7mad\LaravelCybersource\Testing\InteractsWithCybersourceWebhooks;
+
+class RefundWebhookTest extends TestCase
+{
+    use InteractsWithCybersourceWebhooks;
+
+    public function test_settled_refunds_are_marked(): void
+    {
+        $refund = Refund::factory()->create(['cybersource_id' => '7000000000000000000001']);
+
+        $this->postCybersourceWebhook('payments.refund.status.updated', ['id' => '7000000000000000000001'])
+            ->assertOk();
+
+        $this->assertSame('settled', $refund->fresh()->status);
+    }
+
+    public function test_forged_notifications_are_rejected(): void
+    {
+        $this->postCybersourceWebhookBody('{"eventType":"payments.refund.status.updated"}', 't=1;keyId=x;sig=AAAA')
+            ->assertUnauthorized();
+    }
+}
+```
+
+</details>
+
 ## 🧰 Anything else in the SDK
 
 `api()` returns any `CyberSource\Api\*` class with your credentials and environment already set:
@@ -484,6 +625,12 @@ Requests are recorded as they would be sent: `sale()` sets `processingInformatio
 | `CYBERSOURCE_SA_LOCALE` | `en` | Hosted page language |
 | `CYBERSOURCE_SA_ENDPOINT` | from `CYBERSOURCE_ENV` | Override the hosted checkout URL |
 | `CYBERSOURCE_SA_MAX_REPLY_AGE` | off | Reject signed replies older than this many seconds |
+| `CYBERSOURCE_WEBHOOKS` | `false` | Register the webhook and health check routes |
+| `CYBERSOURCE_WEBHOOK_PATH` | `cybersource/webhook` | Webhook route path (the health check is `{path}/health`) |
+| `CYBERSOURCE_WEBHOOK_KEY_ID` | — | Webhook digital signature key id |
+| `CYBERSOURCE_WEBHOOK_SECRET` | — | Webhook digital signature key (base64) |
+| `CYBERSOURCE_WEBHOOK_PREVIOUS_KEY_ID` / `_SECRET` | — | The old key while rotating (keys expire yearly) |
+| `CYBERSOURCE_WEBHOOK_TOLERANCE` | `300` | Seconds a signature time may differ from now; empty disables |
 
 Secure Acceptance keys come from **Business Center → Payment Configuration → Secure Acceptance Settings**. They're separate from the REST keys.
 
