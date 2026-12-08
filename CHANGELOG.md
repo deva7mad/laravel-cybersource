@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.1 - 2026-12-08
+
+### Fixed
+- **The CyberSource SDK was locked to exactly 0.0.79.** `^0.0.79` only allows that one release, so installs never received SDK fixes. It's now `~0.0.79`, which allows any later 0.0.x release. CI runs weekly to catch a breaking SDK release.
+- Generic return types on `api()` / `make()` are now declared as objects, which fixes IDE and static-analysis hints.
+
+### Added
+- Optional replay guard for Secure Acceptance: set `CYBERSOURCE_SA_MAX_REPLY_AGE` to reject signed replies older than that many seconds (`ExpiredReplyException`, or 403 from `VerifySignature`). Off by default.
+- README section on handling repeated replies.
+- `SECURITY.md` with private vulnerability reporting, `CONTRIBUTING.md`, issue and PR templates.
+- PHPStan (level 5) in CI, and Dependabot for GitHub Actions.
+
 ## 2.1.0 - 2026-12-07
 
 - Added Laravel 10 and 11 support (PHP 8.2+). Both no longer receive security fixes from Laravel; they are supported to ease migration off 1.x.

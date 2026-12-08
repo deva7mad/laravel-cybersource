@@ -81,6 +81,12 @@ return [
 
         // Leave null to derive from "environment".
         'endpoint' => env('CYBERSOURCE_SA_ENDPOINT'),
+
+        // Optional replay guard: reject signed replies whose signed_date_time is older
+        // than this many seconds (e.g. 3600). Off (null) by default. Test it against your
+        // profile first so slow checkouts aren't rejected. Making your receipt handler
+        // process each order only once is the main protection either way.
+        'max_reply_age' => env('CYBERSOURCE_SA_MAX_REPLY_AGE'),
     ],
 
 ];

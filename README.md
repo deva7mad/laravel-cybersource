@@ -166,7 +166,8 @@ Route::post('/cybersource/receipt', function (Request $request) {
     $order = Order::where('number', $reply->referenceNumber())->firstOrFail();
 
     // Signed doesn't mean "the amount you expected": always compare.
-    if ($reply->accepted() && $reply->amount() === $order->total && $reply->currency() === 'USD') {
+    // Process each order once: the same reply can arrive twice (browser + notification URL, or a resend).
+    if ($reply->accepted() && ! $order->isPaid() && $reply->amount() === $order->total && $reply->currency() === 'USD') {
         $order->markPaid($reply->transactionId());
     }
 
@@ -177,6 +178,13 @@ Route::post('/cybersource/receipt', function (Request $request) {
 ```
 
 `response()` keeps only signed fields. It exposes `decision()`, `accepted()`, `requiresReview()`, `cancelled()`, `reasonCode()`, `message()`, `transactionId()`, `referenceNumber()`, `amount()`, `currency()`, `paymentToken()` and `get($field)`.
+
+### Repeated replies
+
+A valid signed reply can reach you more than once. CyberSource may post it to both the receipt page and your notification URL, and anyone who captured it could send it again. The signature stops anyone from changing the order, amount or decision, but not from resending the same reply. So:
+
+- **Handle each order once.** Check the order isn't already paid before acting, or store `transactionId()` in a unique column.
+- **Optionally, reject old replies** by setting `CYBERSOURCE_SA_MAX_REPLY_AGE` (seconds, e.g. `3600`). `response()` then throws `ExpiredReplyException` and `VerifySignature` returns 403 when the signed `signed_date_time` is older than that. It's off by default. Before turning it on, test a full checkout on your profile, including a slow one, so real payments aren't rejected.
 
 To customize the redirect page, run `php artisan vendor:publish --tag=cybersource-views`.
 

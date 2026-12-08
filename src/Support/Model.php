@@ -11,7 +11,7 @@ use CyberSource\ObjectSerializer;
 final class Model
 {
     /**
-     * @template T
+     * @template T of object
      *
      * @param  array|object  $data
      * @param  class-string<T>  $class
