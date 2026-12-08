@@ -81,6 +81,33 @@ class PaymentResult implements Arrayable, JsonSerializable
         return $this->get('clientReferenceInformation.code');
     }
 
+    /** The customer token, when the payment saved the card (StoredCredentials::save()). */
+    public function customerId(): ?string
+    {
+        return $this->get('tokenInformation.customer.id');
+    }
+
+    /** The saved card's payment instrument token, when the payment saved the card. */
+    public function paymentInstrumentId(): ?string
+    {
+        return $this->get('tokenInformation.paymentInstrument.id');
+    }
+
+    /** The instrument identifier token: the same card number always gets the same one. */
+    public function instrumentIdentifierId(): ?string
+    {
+        return $this->get('tokenInformation.instrumentIdentifier.id');
+    }
+
+    /**
+     * The card network's transaction id. Keep it from the payment that saved the card:
+     * merchant-initiated charges need it as previousTransactionId.
+     */
+    public function networkTransactionId(): ?string
+    {
+        return $this->get('processorInformation.networkTransactionId');
+    }
+
     /** Read any field using dot notation, e.g. get('processorInformation.approvalCode'). */
     public function get(string $key, mixed $default = null): mixed
     {
