@@ -9,6 +9,7 @@ use Deva7mad\LaravelCybersource\ClientFactory;
 use Deva7mad\LaravelCybersource\Cybersource;
 use Deva7mad\LaravelCybersource\PaymentResult;
 use Deva7mad\LaravelCybersource\Payments;
+use Deva7mad\LaravelCybersource\Tokens;
 use Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance;
 use LogicException;
 use PHPUnit\Framework\Assert as PHPUnit;
@@ -25,17 +26,20 @@ use Throwable;
  */
 class CybersourceFake extends Cybersource
 {
-    public const OPERATIONS = ['authorize', 'sale', 'create', 'capture', 'refund', 'refundPayment', 'reverse', 'void', 'unifiedCheckout', 'microform'];
+    public const OPERATIONS = ['authorize', 'sale', 'create', 'capture', 'refund', 'refundPayment', 'reverse', 'void', 'unifiedCheckout', 'microform',
+        'createCustomer', 'customer', 'updateCustomer', 'deleteCustomer', 'cards', 'card', 'makeDefault', 'deleteCard'];
 
     /** @var array<string, mixed> */
     private array $responses = [];
 
-    /** @var list<array{operation: string, request: array<string, mixed>, id: ?string, result: PaymentResult|string|null}> */
+    /** @var list<array{operation: string, request: array<string, mixed>, id: ?string, result: mixed}> */
     private array $recorded = [];
 
     private ?FakePayments $fakePayments = null;
 
     private ?FakeCaptureContext $fakeCaptureContext = null;
+
+    private ?FakeTokens $fakeTokens = null;
 
     /**
      * @param  array<string, mixed>  $responses
@@ -75,6 +79,11 @@ class CybersourceFake extends Cybersource
         return $this->fakeCaptureContext ??= new FakeCaptureContext($this);
     }
 
+    public function tokens(): Tokens
+    {
+        return $this->fakeTokens ??= new FakeTokens($this);
+    }
+
     /**
      * Not faked: fail loudly rather than call CyberSource from a test.
      */
@@ -106,12 +115,66 @@ class CybersourceFake extends Cybersource
                 is_array($response) => FakeResponse::approved($response)->toResult($operation, $request, $id),
                 default => FakeResponse::approved()->toResult($operation, $request, $id),
             };
+
+            if (in_array($operation, ['authorize', 'sale', 'create'], true) && ! $response instanceof PaymentResult) {
+                $result = $this->withPaymentExtras($result, $request);
+            }
         } finally {
             // Recorded even when the fake throws, so you can assert a failing call was attempted.
             $this->recorded[] = array_replace($record, ['result' => $result ?? null]);
         }
 
         return $result;
+    }
+
+    /**
+     * Run a faked token operation: canned Throwables or FakeResponse::error() win,
+     * otherwise the in-memory vault answers. Recorded like every other call.
+     *
+     * @template T
+     *
+     * @param  array<string, mixed>  $request
+     * @param  callable(): T  $handle
+     * @return T
+     *
+     * @internal Called by FakeTokens.
+     */
+    public function token(string $operation, array $request, ?string $id, callable $handle): mixed
+    {
+        $record = ['operation' => $operation, 'request' => $request, 'id' => $id, 'result' => null];
+
+        try {
+            $response = $this->resolve($operation, $request, $id);
+            if ($response instanceof FakeResponse) {
+                $response->toResult($operation, $request, $id); // throws for FakeResponse::error()
+            }
+            $result = $handle();
+        } finally {
+            $this->recorded[] = array_replace($record, ['result' => $result ?? null]);
+        }
+
+        return $result;
+    }
+
+    /**
+     * A network transaction id on every faked payment, and saved-card tokens when the
+     * request asked for TOKEN_CREATE and the payment went through.
+     *
+     * @param  array<string, mixed>  $request
+     */
+    private function withPaymentExtras(PaymentResult $result, array $request): PaymentResult
+    {
+        $data = $result->toArray();
+        $data['processorInformation']['networkTransactionId'] ??= (string) random_int(100000000000000, 999999999999999);
+
+        $saving = in_array('TOKEN_CREATE', (array) ($request['processingInformation']['actionList'] ?? []), true);
+        if ($saving && $result->successful()) {
+            /** @var FakeTokens $tokens */
+            $tokens = $this->tokens();
+            $data['tokenInformation'] = array_replace_recursive($tokens->saveFromPayment($request), (array) ($data['tokenInformation'] ?? []));
+        }
+
+        return new PaymentResult($data, $result->statusCode(), $result->headers());
     }
 
     /**

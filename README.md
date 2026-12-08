@@ -18,6 +18,7 @@ Built on the official [`cybersource/rest-client-php`](https://github.com/CyberSo
 [Payments API](#-payments-api) ·
 [Unified Checkout](#-unified-checkout--microform) ·
 [Hosted Checkout](#-secure-acceptance-hosted-checkout) ·
+[Saved cards](#-saved-cards) ·
 [Webhooks](#-webhooks) ·
 [Testing](#-testing-your-app) ·
 [Configuration](#-configuration) ·
@@ -37,6 +38,7 @@ Built on the official [`cybersource/rest-client-php`](https://github.com/CyberSo
 | 🔁 | **Secure Acceptance Hosted Checkout** | Redirect to CyberSource's payment page. Every field is signed, so customers can't change the amount |
 | ✅ | **Verified replies** | Signature checks, a `VerifySignature` middleware and an optional replay guard |
 | 🧰 | **Any SDK API** | `Cybersource::api(...)` gives you tokens, transaction details, reporting and more, already authenticated |
+| 💾 | **Saved cards** | Save a card while charging it, then charge it again (one-click or subscriptions) with the right stored-credential flags |
 | 📬 | **Webhooks** | Verified CyberSource notifications (settlements, refunds, fraud decisions…) as Laravel events |
 | 🎭 | **`Cybersource::fake()`** | Test your checkout without network calls: canned approvals, declines and errors, plus assertions |
 | 🧪 | **Tested** | PHP 8.2–8.4 × Laravel 10–13 in CI, plus PHPStan and a weekly run against new SDK releases |
@@ -371,6 +373,95 @@ A valid signed reply can reach you more than once. CyberSource may post it to bo
 
 </details>
 
+## 💾 Saved cards
+
+Save a customer's card while charging it, then charge it again later: one-click checkout, subscriptions, or charging a no-show. CyberSource keeps the card; you store only its tokens.
+
+**1. Save the card on a payment**, with the customer's consent:
+
+```php
+use Deva7mad\LaravelCybersource\Tokens\StoredCredentials;
+
+$result = Cybersource::payments()->sale(StoredCredentials::save([
+    'clientReferenceInformation' => ['code' => $order->number],
+    'tokenInformation' => ['transientTokenJwt' => $request->input('transient_token')],
+    'orderInformation' => ['amountDetails' => ['totalAmount' => $order->total, 'currency' => 'USD']],
+]));
+
+if ($result->successful()) {
+    $user->update([
+        'cybersource_customer_id' => $result->customerId(),
+        'first_card_transaction_id' => $result->networkTransactionId(), // needed for merchant-initiated charges
+    ]);
+}
+```
+
+Pass an existing customer id as the second argument (`StoredCredentials::save($request, $user->cybersource_customer_id)`) to add the card to that customer instead of creating a new one.
+
+**2. Charge a saved card:**
+
+```php
+// The customer is present (one-click checkout). Without a card id, their default card is charged.
+Cybersource::payments()->sale(StoredCredentials::customerInitiated($user->cybersource_customer_id, [
+    'orderInformation' => ['amountDetails' => ['totalAmount' => '19.99', 'currency' => 'USD']],
+], $cardId));
+
+// You charge without the customer (a subscription renewal, a delayed charge…)
+Cybersource::payments()->sale(StoredCredentials::merchantInitiated(
+    $user->cybersource_customer_id,
+    ['orderInformation' => ['amountDetails' => ['totalAmount' => '19.99', 'currency' => 'USD']]],
+    reason: StoredCredentials::RECURRING_FIXED,
+    previousTransactionId: $user->first_card_transaction_id,
+));
+```
+
+**3. Let customers manage their cards:**
+
+```php
+foreach (Cybersource::tokens()->cards($user->cybersource_customer_id) as $card) {
+    echo "{$card->brand()} •••• {$card->last4()} {$card->expirationMonth()}/{$card->expirationYear()}";
+    // $card->id(), $card->isDefault(), $card->expired()
+}
+
+Cybersource::tokens()->makeDefault($customerId, $cardId);
+Cybersource::tokens()->deleteCard($customerId, $cardId);
+Cybersource::tokens()->deleteCustomer($customerId);   // the customer and all their cards
+```
+
+<details>
+<summary><b>🏷️ Why the stored-credential flags matter</b></summary>
+
+Card networks need to know whether a card is being saved or reused, and who started the payment. Getting it wrong can lead to declines. The helpers set these fields for you:
+
+| Helper | Sets |
+|---|---|
+| `save()` | `actionList: TOKEN_CREATE`, `actionTokenTypes`, `initiator.type: customer`, `initiator.credentialStoredOnFile: true` |
+| `customerInitiated()` | `paymentInformation.customer.id` (and `paymentInstrument.id`), `initiator.type: customer`, `initiator.storedCredentialUsed: true` |
+| `merchantInitiated()` | The same card fields, plus `initiator.type: merchant`, `storedCredentialUsed: true`, `merchantInitiatedTransaction.reason` and `previousTransactionId` |
+
+Reasons for merchant-initiated charges: `RESUBMISSION` (1), `DELAYED_CHARGE` (2), `REAUTHORIZATION_SPLIT_SHIPMENT` (3), `NO_SHOW` (4), `INCREMENTAL_AUTHORIZATION` (5), `PARTIAL_SHIPMENT` (6), `RECURRING_FIXED` (7), `RECURRING_VARIABLE` (8), `INSTALLMENT` (9) and `UNSCHEDULED` (10). `previousTransactionId` is the `networkTransactionId()` of the first, customer-initiated payment.
+
+Everything else in the request (amount, billing address, Decision Manager actions…) is kept as you wrote it. Use `authorize()` instead of `sale()` with any helper to capture later.
+
+</details>
+
+<details>
+<summary><b>📋 Tokens API</b></summary>
+
+| Method | Does |
+|---|---|
+| `cards($customerId, $limit = 20, $offset = 0)` | The customer's saved cards, as `SavedCard` objects |
+| `card($customerId, $cardId)` | One saved card |
+| `makeDefault($customerId, $cardId)` | The card charged when no card id is given |
+| `deleteCard($customerId, $cardId)` | Remove one card |
+| `createCustomer([...])` / `customer($id)` / `updateCustomer($id, [...])` / `deleteCustomer($id)` | Manage the customer token |
+
+`SavedCard` has `id()`, `isDefault()`, `brand()` ("Visa", "Mastercard"…), `type()` (CyberSource's code, e.g. `001`), `last4()`, `maskedNumber()`, `expirationMonth()`, `expirationYear()`, `expired()`, `instrumentIdentifierId()` and `get()`.
+
+To use a TMS profile other than your account's default, set `CYBERSOURCE_TMS_PROFILE_ID`.
+
+</details>
+
 ## 📬 Webhooks
 
 CyberSource can notify your app about what happens after checkout: captures settling, refunds completing, fraud review decisions, network token updates and more. The package verifies each notification's signature and turns it into a Laravel event.
@@ -554,6 +645,8 @@ public function test_declined_card_shows_an_error(): void
 
 Key responses by operation: `authorize`, `sale`, `create`, `capture`, `refund`, `refundPayment`, `reverse`, `void`, `unifiedCheckout`, `microform`, or `'*'` for all of them.
 
+**Saved cards are faked too.** The fake keeps an in-memory card store: `sale(StoredCredentials::save(...))` returns token ids and a `networkTransactionId()`, and the card then shows up in `Cybersource::tokens()->cards()`. Declined payments save nothing, and unknown customer or card ids throw a 404 `ApiRequestException`, like CyberSource. Token operations (`createCustomer`, `customer`, `updateCustomer`, `deleteCustomer`, `cards`, `card`, `makeDefault`, `deleteCard`) are recorded for `assertSent()`. To simulate a failure, pass an exception or `FakeResponse::error()` for any of them.
+
 | Response | Result |
 |---|---|
 | *(nothing)* or `FakeResponse::approved()` | `AUTHORIZED` for payments, `PENDING` for captures and refunds, `REVERSED`, `VOIDED` |
@@ -625,6 +718,7 @@ Requests are recorded as they would be sent: `sale()` sets `processingInformatio
 | `CYBERSOURCE_SA_LOCALE` | `en` | Hosted page language |
 | `CYBERSOURCE_SA_ENDPOINT` | from `CYBERSOURCE_ENV` | Override the hosted checkout URL |
 | `CYBERSOURCE_SA_MAX_REPLY_AGE` | off | Reject signed replies older than this many seconds |
+| `CYBERSOURCE_TMS_PROFILE_ID` | your default | Token Management Service profile for saved cards |
 | `CYBERSOURCE_WEBHOOKS` | `false` | Register the webhook and health check routes |
 | `CYBERSOURCE_WEBHOOK_PATH` | `cybersource/webhook` | Webhook route path (the health check is `{path}/health`) |
 | `CYBERSOURCE_WEBHOOK_KEY_ID` | — | Webhook digital signature key id |

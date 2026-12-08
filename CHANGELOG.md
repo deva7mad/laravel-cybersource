@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.0 - 2026-12-08
+
+### Added
+- **Saved cards.** `Tokens\StoredCredentials` builds payment requests that save a card (`save()`), charge a saved card with the customer present (`customerInitiated()`), or charge it without them (`merchantInitiated()` with a reason and the first payment's network transaction id). It sets the stored-credential fields card networks require.
+- `PaymentResult::customerId()`, `paymentInstrumentId()`, `instrumentIdentifierId()` and `networkTransactionId()`.
+- `Cybersource::tokens()`: `cards()`, `card()`, `makeDefault()`, `deleteCard()`, `createCustomer()`, `customer()`, `updateCustomer()` and `deleteCustomer()`. Cards come back as `SavedCard` objects (`brand()`, `last4()`, `expired()`, `isDefault()`…).
+- `CYBERSOURCE_TMS_PROFILE_ID` for a non-default TMS profile.
+- `Cybersource::fake()` keeps an in-memory card store: saving payments create tokens, `tokens()` reads and changes them, unknown ids answer 404, and token operations are recorded and can be failed on purpose.
+
 ## 2.5.0 - 2026-12-08
 
 ### Added

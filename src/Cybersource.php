@@ -20,6 +20,8 @@ class Cybersource
 
     private ?CaptureContext $captureContext = null;
 
+    private ?Tokens $tokens = null;
+
     /**
      * @param  Closure(): SecureAcceptance  $secureAcceptance
      */
@@ -37,6 +39,15 @@ class Cybersource
     public function captureContext(): CaptureContext
     {
         return $this->captureContext ??= new CaptureContext($this->factory);
+    }
+
+    /**
+     * Saved customers and cards. Save cards while charging them with
+     * Tokens\StoredCredentials::save().
+     */
+    public function tokens(): Tokens
+    {
+        return $this->tokens ??= new Tokens($this->factory, $this->factory->tokenProfileId());
     }
 
     public function secureAcceptance(): SecureAcceptance

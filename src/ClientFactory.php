@@ -95,6 +95,14 @@ class ClientFactory
             ?? throw new ConfigurationException("Unknown CYBERSOURCE_ENV [{$environment}]. Use \"sandbox\" or \"production\", or set CYBERSOURCE_HOST.");
     }
 
+    /** Optional TMS profile id (cybersource.tokens.profile_id); null uses your default profile. */
+    public function tokenProfileId(): ?string
+    {
+        $profileId = $this->config['tokens']['profile_id'] ?? null;
+
+        return $profileId === null || $profileId === '' ? null : (string) $profileId;
+    }
+
     public function isProduction(): bool
     {
         return $this->host() === self::HOSTS['production'];

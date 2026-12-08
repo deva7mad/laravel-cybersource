@@ -9,6 +9,7 @@ use Deva7mad\LaravelCybersource\Testing\CybersourceFake;
 /**
  * @method static \Deva7mad\LaravelCybersource\Payments payments()
  * @method static \Deva7mad\LaravelCybersource\CaptureContext captureContext()
+ * @method static \Deva7mad\LaravelCybersource\Tokens tokens()
  * @method static \Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance secureAcceptance()
  * @method static object api(string $apiClass)
  * @method static \CyberSource\ApiClient apiClient()
