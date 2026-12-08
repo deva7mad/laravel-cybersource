@@ -77,6 +77,44 @@ $result = Cybersource::payments()->sale([
 $result->successful(); // true when the payment went through
 ```
 
+**4. Check your setup** (optional, but quick):
+
+```bash
+php artisan cybersource:check
+```
+
+<details>
+<summary><b>What it checks</b></summary>
+
+```text
+  Configuration
+  Environment .................................. ✓ sandbox → apitest.cybersource.com
+  Merchant id ............................................................ ✓ my_shop
+  Authentication method ........................................... ✓ http_signature
+  Key id ............................................................ ✓ 08c9••••efda
+  Secret key ................................................. ✓ set (44 characters)
+  SDK accepts the configuration .................................................. ✓
+  Secure Acceptance ............................................ ✓ profile PROFILE-1
+  Webhooks .............................................................. – disabled
+
+  Authentication
+  Signed request ..................... ✓ accepted (lookup answered 404, as expected)
+
+  Test payment
+  Authorization of 1.00 USD ................ ✓ AUTHORIZED, id 7001019712573664272300
+  Reversal .............................................................. ✓ REVERSED
+
+   INFO  All checks passed.
+```
+
+1. **Configuration:** what's set, with secrets masked, and whether the SDK accepts it. No network calls.
+2. **Authentication:** one signed, read-only request (a lookup of a transaction that doesn't exist). A 401 or 403 means the credentials are wrong, and the command lists the usual causes.
+3. **Test payment, sandbox only:** a 1.00 authorization with CyberSource's test card, reversed immediately. It **never runs against production**. Use `--skip-payment` to skip it and `--currency=EGP` to test another currency.
+
+It also flags half-configured Secure Acceptance and webhooks enabled without a signing key. It exits with code 1 when anything fails, so you can run it in CI or a deploy script.
+
+</details>
+
 > [!TIP]
 > Requires **PHP 8.2+** with the **`gmp`** extension (the CyberSource SDK needs it), and **Laravel 10, 11, 12 or 13**. Laravel 10 and 11 no longer get security fixes; they're supported so you can move off the 1.x SOAP client.
 
@@ -761,7 +799,12 @@ Laravel 13 needs PHP 8.3+. The other gaps are combinations CI skips to stay fast
 <details>
 <summary><b>I get <code>401 Authentication Failed</code></b></summary>
 
-Check that `CYBERSOURCE_ENV` matches where the keys were created (sandbox keys don't work in production), that the key is a **REST – Shared Secret** key, and that `CYBERSOURCE_MERCHANT_ID` is the merchant the key belongs to. HTTP-signature auth also fails if your server clock is more than a few minutes off.
+Run `php artisan cybersource:check`: it shows what's configured and tests the credentials with one read-only request. The usual causes are:
+
+- `CYBERSOURCE_ENV` doesn't match where the keys were created (sandbox keys don't work in production).
+- The key isn't a **REST – Shared Secret** key.
+- `CYBERSOURCE_MERCHANT_ID` isn't the merchant the key belongs to.
+- HTTP-signature auth also fails if your server clock is more than a few minutes off.
 
 </details>
 

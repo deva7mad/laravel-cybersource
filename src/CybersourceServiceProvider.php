@@ -2,6 +2,7 @@
 
 namespace Deva7mad\LaravelCybersource;
 
+use Deva7mad\LaravelCybersource\Console\CheckCommand;
 use Deva7mad\LaravelCybersource\Http\WebhookController;
 use Deva7mad\LaravelCybersource\Http\WebhookHealthController;
 use Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance;
@@ -61,6 +62,8 @@ class CybersourceServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
+            $this->commands([CheckCommand::class]);
+
             $this->publishes([
                 __DIR__.'/../config/cybersource.php' => config_path('cybersource.php'),
             ], 'cybersource-config');
