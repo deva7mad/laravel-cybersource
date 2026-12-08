@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.0 - 2026-12-08
+
+### Added
+- **`Cybersource::fake()`** for testing your app without network calls or credentials, like Laravel's `Http::fake()`. Every payment is approved unless you say otherwise.
+  - Canned responses per operation (or `'*'`): `FakeResponse::approved()`, `declined($reason)`, `review()`, `status($status)`, `error($httpStatus, $reason, $message)`, plus arrays of response fields, closures, `PaymentResult`s and exceptions.
+  - Realistic defaults: `AUTHORIZED` / `PENDING` / `REVERSED` / `VOIDED` by operation, 22-digit ids, your reference and amount echoed back.
+  - Assertions: `assertSent()`, `assertNotSent()`, `assertSentCount()`, `assertNothingSent()` and `recorded()`.
+  - Capture contexts return a fake JWT that `parse()` can read.
+  - `api()` throws while faked, so an unfaked call can't reach CyberSource. `secureAcceptance()` works normally.
+- README: "Testing your app" section.
+
 ## 2.2.0 - 2026-12-08
 
 ### Added
