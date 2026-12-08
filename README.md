@@ -386,9 +386,10 @@ use CyberSource\Api\TransactionDetailsApi;
 | `CYBERSOURCE_ENV` | `sandbox` | `sandbox` or `production` |
 | `CYBERSOURCE_HOST` | — | Override the API host, e.g. a regional endpoint |
 | `CYBERSOURCE_MERCHANT_ID` | — | Your merchant id |
-| `CYBERSOURCE_AUTH_TYPE` | `http_signature` | `http_signature` (shared secret) or `jwt` (.p12 certificate) |
-| `CYBERSOURCE_KEY_ID` | — | REST shared-secret key id |
-| `CYBERSOURCE_SECRET_KEY` | — | REST shared secret |
+| `CYBERSOURCE_AUTH_TYPE` | `http_signature` | `http_signature` or `jwt` |
+| `CYBERSOURCE_JWT_KEY_TYPE` | `p12` | With `jwt`: `p12` (certificate) or `shared_secret` (REST shared-secret key) |
+| `CYBERSOURCE_KEY_ID` | — | REST shared-secret key id (`http_signature`, or `jwt` + `shared_secret`) |
+| `CYBERSOURCE_SECRET_KEY` | — | REST shared secret (`http_signature`, or `jwt` + `shared_secret`) |
 | `CYBERSOURCE_KEYS_DIRECTORY` | `storage/cybersource` | Folder with the `.p12` file (JWT auth) |
 | `CYBERSOURCE_KEY_FILE_NAME` | merchant id | `.p12` file name without the extension |
 | `CYBERSOURCE_KEY_ALIAS` | merchant id | Key alias inside the `.p12` |
@@ -407,14 +408,15 @@ Secure Acceptance keys come from **Business Center → Payment Configuration →
 </details>
 
 <details>
-<summary><b>Using a .p12 certificate (JWT auth)</b></summary>
+<summary><b>🔑 Choosing an authentication method</b></summary>
 
-```dotenv
-CYBERSOURCE_AUTH_TYPE=jwt
-CYBERSOURCE_KEY_PASSWORD=your-p12-password
-```
+| Method | `.env` | Key from Business Center |
+|---|---|---|
+| **HTTP signature** (default) | `CYBERSOURCE_AUTH_TYPE=http_signature` | REST – Shared Secret |
+| **JWT with shared secret** | `CYBERSOURCE_AUTH_TYPE=jwt`<br>`CYBERSOURCE_JWT_KEY_TYPE=shared_secret` | REST – Shared Secret (the same key) |
+| **JWT with certificate** | `CYBERSOURCE_AUTH_TYPE=jwt`<br>`CYBERSOURCE_KEY_PASSWORD=...` | REST – Certificate (`.p12`) |
 
-Put the certificate at `storage/cybersource/{merchant_id}.p12`, or point `CYBERSOURCE_KEYS_DIRECTORY` and `CYBERSOURCE_KEY_FILE_NAME` at it.
+Both shared-secret methods use `CYBERSOURCE_KEY_ID` and `CYBERSOURCE_SECRET_KEY`, so switching between them only takes changing `.env`. JWT with a shared secret signs each request as an HS256 token. With a certificate, put the file at `storage/cybersource/{merchant_id}.p12`, or point `CYBERSOURCE_KEYS_DIRECTORY` and `CYBERSOURCE_KEY_FILE_NAME` at it.
 
 </details>
 
@@ -481,6 +483,8 @@ Live sandbox tests are opt-in and use your own sandbox keys:
 CYBERSOURCE_INTEGRATION=1 CYBERSOURCE_MERCHANT_ID=... CYBERSOURCE_KEY_ID=... CYBERSOURCE_SECRET_KEY=... \
   vendor/bin/phpunit --group integration
 ```
+
+Add `CYBERSOURCE_AUTH_TYPE=jwt CYBERSOURCE_JWT_KEY_TYPE=shared_secret` to run them with JWT auth.
 
 ## 🤝 Contributing & security
 

@@ -116,12 +116,47 @@ class ClientFactory
     private function configureJwt(MerchantConfiguration $merchant): void
     {
         $auth = $this->config['auth']['jwt'] ?? [];
+        $keyType = strtolower(str_replace('-', '_', (string) ($auth['key_type'] ?? 'p12')));
 
-        if (empty($auth['key_password'])) {
-            throw new ConfigurationException('CYBERSOURCE_KEY_PASSWORD is required for jwt authentication.');
+        match ($keyType) {
+            'p12' => $this->configureJwtP12($merchant, $auth),
+            'shared_secret' => $this->configureJwtSharedSecret($merchant, $auth),
+            default => throw new ConfigurationException("Unsupported CYBERSOURCE_JWT_KEY_TYPE [{$keyType}]. Use \"p12\" or \"shared_secret\"."),
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $auth
+     */
+    private function configureJwtSharedSecret(MerchantConfiguration $merchant, array $auth): void
+    {
+        // Configs published before 2.2.0 have no jwt.key_id / jwt.secret_key: fall back to the
+        // http_signature values, which come from the same environment variables.
+        $signature = $this->config['auth']['http_signature'] ?? [];
+        $keyId = ($auth['key_id'] ?? null) ?: ($signature['key_id'] ?? null);
+        $secret = ($auth['secret_key'] ?? null) ?: ($signature['secret_key'] ?? null);
+
+        if (empty($keyId) || empty($secret)) {
+            throw new ConfigurationException('CYBERSOURCE_KEY_ID and CYBERSOURCE_SECRET_KEY are required for jwt authentication with a shared secret.');
         }
 
         $merchant->setAuthenticationType('JWT');
+        $merchant->setJwtKeyType('SHARED_SECRET');
+        $merchant->setApiKeyID($keyId);
+        $merchant->setSecretKey($secret);
+    }
+
+    /**
+     * @param  array<string, mixed>  $auth
+     */
+    private function configureJwtP12(MerchantConfiguration $merchant, array $auth): void
+    {
+        if (empty($auth['key_password'])) {
+            throw new ConfigurationException('CYBERSOURCE_KEY_PASSWORD is required for jwt authentication with a .p12 certificate.');
+        }
+
+        $merchant->setAuthenticationType('JWT');
+        $merchant->setJwtKeyType('P12');
         $merchant->setKeysDirectory($auth['keys_directory'] ?? '');
         $merchant->setKeyFileName(($auth['key_file_name'] ?? null) ?: $merchant->getMerchantID());
         $merchant->setKeyAlias(($auth['key_alias'] ?? null) ?: $merchant->getMerchantID());

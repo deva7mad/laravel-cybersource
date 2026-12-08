@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0 - 2026-12-08
+
+### Added
+- **JWT authentication with a shared secret.** Set `CYBERSOURCE_AUTH_TYPE=jwt` and `CYBERSOURCE_JWT_KEY_TYPE=shared_secret` to sign requests as HS256 tokens with your REST shared-secret key (`CYBERSOURCE_KEY_ID` / `CYBERSOURCE_SECRET_KEY`), with no `.p12` certificate needed. Configs published before 2.2.0 work too: the key falls back to the `http_signature` values.
+- `CYBERSOURCE_JWT_KEY_TYPE` (`p12` by default, so existing JWT setups are unchanged).
+- README section on choosing an authentication method.
+
 ## 2.1.1 - 2026-12-08
 
 ### Fixed
