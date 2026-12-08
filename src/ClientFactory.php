@@ -1,12 +1,12 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource;
+namespace Deva7mad\LaravelCybersource;
 
 use CyberSource\ApiClient;
 use CyberSource\Authentication\Core\MerchantConfiguration;
 use CyberSource\Configuration;
 use CyberSource\Logging\LogConfiguration;
-use JustGeeky\LaravelCybersource\Exceptions\ConfigurationException;
+use Deva7mad\LaravelCybersource\Exceptions\ConfigurationException;
 
 /**
  * Turns the Laravel config array into the SDK's MerchantConfiguration,

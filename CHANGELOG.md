@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 - 2026-12-08
+
+### Changed
+- **The PHP namespace is now `Deva7mad\LaravelCybersource`**, matching the package name. It was `JustGeeky\LaravelCybersource`.
+
+### Deprecated
+- The `JustGeeky\LaravelCybersource` namespace. Every class from 2.3 keeps working under its old name (including in `catch`, `instanceof` and type hints), and the container resolves the old service names to the same singletons. It will be removed in 3.0. See [UPGRADE.md](UPGRADE.md).
+
 ## 2.3.0 - 2026-12-08
 
 ### Added

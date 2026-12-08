@@ -1,14 +1,14 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Tests;
+namespace Deva7mad\LaravelCybersource\Tests;
 
 use Illuminate\Support\Facades\Route;
-use JustGeeky\LaravelCybersource\Exceptions\ConfigurationException;
-use JustGeeky\LaravelCybersource\Exceptions\ExpiredReplyException;
-use JustGeeky\LaravelCybersource\Exceptions\InvalidSignatureException;
-use JustGeeky\LaravelCybersource\Facades\Cybersource;
-use JustGeeky\LaravelCybersource\SecureAcceptance\SecureAcceptance;
-use JustGeeky\LaravelCybersource\SecureAcceptance\VerifySignature;
+use Deva7mad\LaravelCybersource\Exceptions\ConfigurationException;
+use Deva7mad\LaravelCybersource\Exceptions\ExpiredReplyException;
+use Deva7mad\LaravelCybersource\Exceptions\InvalidSignatureException;
+use Deva7mad\LaravelCybersource\Facades\Cybersource;
+use Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance;
+use Deva7mad\LaravelCybersource\SecureAcceptance\VerifySignature;
 use PHPUnit\Framework\Attributes\Test;
 
 class SecureAcceptanceTest extends TestCase

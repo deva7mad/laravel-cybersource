@@ -34,12 +34,15 @@
     },
     "autoload": {
         "psr-4": {
-            "JustGeeky\\LaravelCybersource\\": "src/"
-        }
+            "Deva7mad\\LaravelCybersource\\": "src/"
+        },
+        "files": [
+            "src/deprecated-namespace.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
-            "JustGeeky\\LaravelCybersource\\Tests\\": "tests/"
+            "Deva7mad\\LaravelCybersource\\Tests\\": "tests/"
         }
     },
     "scripts": {
@@ -48,10 +51,10 @@
     "extra": {
         "laravel": {
             "providers": [
-                "JustGeeky\\LaravelCybersource\\CybersourceServiceProvider"
+                "Deva7mad\\LaravelCybersource\\CybersourceServiceProvider"
             ],
             "aliases": {
-                "Cybersource": "JustGeeky\\LaravelCybersource\\Facades\\Cybersource"
+                "Cybersource": "Deva7mad\\LaravelCybersource\\Facades\\Cybersource"
             }
         }
     },

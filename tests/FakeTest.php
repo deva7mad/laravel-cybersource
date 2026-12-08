@@ -1,16 +1,16 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Tests;
+namespace Deva7mad\LaravelCybersource\Tests;
 
 use CyberSource\Api\PaymentsApi;
 use CyberSource\Model\CreatePaymentRequest;
-use JustGeeky\LaravelCybersource\Cybersource as CybersourceService;
-use JustGeeky\LaravelCybersource\Exceptions\ApiRequestException;
-use JustGeeky\LaravelCybersource\Facades\Cybersource;
-use JustGeeky\LaravelCybersource\PaymentResult;
-use JustGeeky\LaravelCybersource\Support\Model;
-use JustGeeky\LaravelCybersource\Testing\CybersourceFake;
-use JustGeeky\LaravelCybersource\Testing\FakeResponse;
+use Deva7mad\LaravelCybersource\Cybersource as CybersourceService;
+use Deva7mad\LaravelCybersource\Exceptions\ApiRequestException;
+use Deva7mad\LaravelCybersource\Facades\Cybersource;
+use Deva7mad\LaravelCybersource\PaymentResult;
+use Deva7mad\LaravelCybersource\Support\Model;
+use Deva7mad\LaravelCybersource\Testing\CybersourceFake;
+use Deva7mad\LaravelCybersource\Testing\FakeResponse;
 use LogicException;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\Test;

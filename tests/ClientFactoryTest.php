@@ -1,13 +1,13 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Tests;
+namespace Deva7mad\LaravelCybersource\Tests;
 
 use CyberSource\Api\PaymentsApi;
 use CyberSource\ApiClient;
-use JustGeeky\LaravelCybersource\ClientFactory;
-use JustGeeky\LaravelCybersource\Cybersource;
-use JustGeeky\LaravelCybersource\Exceptions\ConfigurationException;
-use JustGeeky\LaravelCybersource\Facades\Cybersource as CybersourceFacade;
+use Deva7mad\LaravelCybersource\ClientFactory;
+use Deva7mad\LaravelCybersource\Cybersource;
+use Deva7mad\LaravelCybersource\Exceptions\ConfigurationException;
+use Deva7mad\LaravelCybersource\Facades\Cybersource as CybersourceFacade;
 use PHPUnit\Framework\Attributes\Test;
 
 class ClientFactoryTest extends TestCase

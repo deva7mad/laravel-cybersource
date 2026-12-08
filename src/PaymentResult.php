@@ -1,11 +1,11 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource;
+namespace Deva7mad\LaravelCybersource;
 
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Arr;
 use JsonSerializable;
-use JustGeeky\LaravelCybersource\Support\Model;
+use Deva7mad\LaravelCybersource\Support\Model;
 
 /**
  * A 2xx response from the payments endpoints. Note that CyberSource returns

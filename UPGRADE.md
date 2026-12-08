@@ -1,3 +1,19 @@
+# Upgrading
+
+## 2.3 to 2.4: new namespace
+
+The PHP namespace is now `Deva7mad\LaravelCybersource`, matching the package name. Before 2.4 it was `JustGeeky\LaravelCybersource`.
+
+**Nothing breaks.** Every class from 2.3 keeps its old name as an alias, so old `use` statements, type hints, `instanceof` checks and `catch` blocks keep working. The old names are deprecated and will be removed in 3.0. To update your code now, replace the namespace everywhere:
+
+```bash
+grep -rl 'JustGeeky.LaravelCybersource' app config routes tests | xargs sed -i -E 's/JustGeeky(.LaravelCybersource)/Deva7mad\1/g'
+```
+
+On macOS, use `sed -i '' -E ...`. Or do a find-and-replace of `JustGeeky\LaravelCybersource` with `Deva7mad\LaravelCybersource` in your editor.
+
+If you registered the service provider or facade by hand in `config/app.php`, use `Deva7mad\LaravelCybersource\CybersourceServiceProvider` and `Deva7mad\LaravelCybersource\Facades\Cybersource`. Package auto-discovery already uses the new names.
+
 # Upgrading from 1.x to 2.0
 
 2.0 is a rewrite on top of the official CyberSource REST SDK. The SOAP Toolkit client, `besimple/soap-client` and the bundled demo pages are gone.

@@ -1,14 +1,14 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource;
+namespace Deva7mad\LaravelCybersource;
 
 use CyberSource\Api\MicroformIntegrationApi;
 use CyberSource\Api\UnifiedCheckoutCaptureContextApi;
 use CyberSource\Model\GenerateCaptureContextRequest;
 use CyberSource\Model\GenerateUnifiedCheckoutCaptureContextRequest;
 use CyberSource\Utilities\CaptureContext\CaptureContextParser;
-use JustGeeky\LaravelCybersource\Exceptions\CybersourceException;
-use JustGeeky\LaravelCybersource\Support\Model;
+use Deva7mad\LaravelCybersource\Exceptions\CybersourceException;
+use Deva7mad\LaravelCybersource\Support\Model;
 use Throwable;
 
 /**

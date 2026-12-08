@@ -1,9 +1,9 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Tests;
+namespace Deva7mad\LaravelCybersource\Tests;
 
-use JustGeeky\LaravelCybersource\CybersourceServiceProvider;
-use JustGeeky\LaravelCybersource\Facades\Cybersource;
+use Deva7mad\LaravelCybersource\CybersourceServiceProvider;
+use Deva7mad\LaravelCybersource\Facades\Cybersource;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 abstract class TestCase extends Orchestra

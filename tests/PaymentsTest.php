@@ -1,6 +1,6 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Tests;
+namespace Deva7mad\LaravelCybersource\Tests;
 
 use CyberSource\Api\CaptureApi;
 use CyberSource\Api\PaymentsApi;
@@ -14,10 +14,10 @@ use CyberSource\Model\CreatePaymentRequest;
 use CyberSource\Model\PtsV2PaymentsPost201Response;
 use CyberSource\Model\RefundCaptureRequest;
 use CyberSource\Model\VoidPaymentRequest;
-use JustGeeky\LaravelCybersource\ClientFactory;
-use JustGeeky\LaravelCybersource\Exceptions\ApiRequestException;
-use JustGeeky\LaravelCybersource\Payments;
-use JustGeeky\LaravelCybersource\Support\Model;
+use Deva7mad\LaravelCybersource\ClientFactory;
+use Deva7mad\LaravelCybersource\Exceptions\ApiRequestException;
+use Deva7mad\LaravelCybersource\Payments;
+use Deva7mad\LaravelCybersource\Support\Model;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 

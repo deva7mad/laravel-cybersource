@@ -1,6 +1,6 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Exceptions;
+namespace Deva7mad\LaravelCybersource\Exceptions;
 
 /**
  * CyberSource answered with a non-2xx status (400 invalid request, 401 auth, 502 etc).

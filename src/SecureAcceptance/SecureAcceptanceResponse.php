@@ -1,6 +1,6 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\SecureAcceptance;
+namespace Deva7mad\LaravelCybersource\SecureAcceptance;
 
 use Illuminate\Contracts\Support\Arrayable;
 

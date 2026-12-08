@@ -1,15 +1,15 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Testing;
+namespace Deva7mad\LaravelCybersource\Testing;
 
 use Closure;
 use CyberSource\ApiClient;
-use JustGeeky\LaravelCybersource\CaptureContext;
-use JustGeeky\LaravelCybersource\ClientFactory;
-use JustGeeky\LaravelCybersource\Cybersource;
-use JustGeeky\LaravelCybersource\PaymentResult;
-use JustGeeky\LaravelCybersource\Payments;
-use JustGeeky\LaravelCybersource\SecureAcceptance\SecureAcceptance;
+use Deva7mad\LaravelCybersource\CaptureContext;
+use Deva7mad\LaravelCybersource\ClientFactory;
+use Deva7mad\LaravelCybersource\Cybersource;
+use Deva7mad\LaravelCybersource\PaymentResult;
+use Deva7mad\LaravelCybersource\Payments;
+use Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance;
 use LogicException;
 use PHPUnit\Framework\Assert as PHPUnit;
 use Throwable;

@@ -1,9 +1,9 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Tests\Integration;
+namespace Deva7mad\LaravelCybersource\Tests\Integration;
 
-use JustGeeky\LaravelCybersource\Facades\Cybersource;
-use JustGeeky\LaravelCybersource\Tests\TestCase;
+use Deva7mad\LaravelCybersource\Facades\Cybersource;
+use Deva7mad\LaravelCybersource\Tests\TestCase;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 

@@ -25,7 +25,7 @@ Built on the official [`cybersource/rest-client-php`](https://github.com/CyberSo
 </div>
 
 > [!NOTE]
-> **Renamed.** This package was published as `a17mad/laravel-cybersource` from 2018 to 2026 (7,400+ installs). Install `deva7mad/laravel-cybersource` instead; it's the same repository. Coming from 1.x (SOAP)? Read [UPGRADE.md](UPGRADE.md).
+> **Renamed.** This package was published as `a17mad/laravel-cybersource` from 2018 to 2026 (7,400+ installs). Install `deva7mad/laravel-cybersource` instead; it's the same repository. Since 2.4 the PHP namespace is `Deva7mad\LaravelCybersource` too; the old `JustGeeky\LaravelCybersource` names still work until 3.0. Coming from 1.x (SOAP)? Read [UPGRADE.md](UPGRADE.md).
 
 ## ✨ What you get
 
@@ -60,7 +60,7 @@ CYBERSOURCE_SECRET_KEY=base64secret=
 **3. Take a payment**
 
 ```php
-use JustGeeky\LaravelCybersource\Facades\Cybersource;
+use Deva7mad\LaravelCybersource\Facades\Cybersource;
 
 $result = Cybersource::payments()->sale([
     'clientReferenceInformation' => ['code' => $order->number],
@@ -199,7 +199,7 @@ $result->toArray();
 Validation, authentication and server errors throw `ApiRequestException`:
 
 ```php
-use JustGeeky\LaravelCybersource\Exceptions\ApiRequestException;
+use Deva7mad\LaravelCybersource\Exceptions\ApiRequestException;
 
 try {
     $result = Cybersource::payments()->sale($payload);
@@ -300,7 +300,7 @@ Route::post('/checkout/{order}/pay', function (Order $order) {
 Then handle the signed reply on your receipt URL:
 
 ```php
-use JustGeeky\LaravelCybersource\SecureAcceptance\VerifySignature;
+use Deva7mad\LaravelCybersource\SecureAcceptance\VerifySignature;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 
 Route::post('/cybersource/receipt', function (Request $request) {
@@ -384,8 +384,8 @@ use CyberSource\Api\TransactionDetailsApi;
 `Cybersource::fake()` swaps the package for a fake in your tests, like Laravel's `Http::fake()`. Nothing reaches CyberSource, no credentials are needed, and every payment is approved unless you say otherwise:
 
 ```php
-use JustGeeky\LaravelCybersource\Facades\Cybersource;
-use JustGeeky\LaravelCybersource\Testing\FakeResponse;
+use Deva7mad\LaravelCybersource\Facades\Cybersource;
+use Deva7mad\LaravelCybersource\Testing\FakeResponse;
 
 public function test_checkout_charges_the_order_total(): void
 {

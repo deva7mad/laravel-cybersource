@@ -1,10 +1,10 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource;
+namespace Deva7mad\LaravelCybersource;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
-use JustGeeky\LaravelCybersource\SecureAcceptance\SecureAcceptance;
+use Deva7mad\LaravelCybersource\SecureAcceptance\SecureAcceptance;
 
 class CybersourceServiceProvider extends ServiceProvider
 {
@@ -26,6 +26,12 @@ class CybersourceServiceProvider extends ServiceProvider
         ));
 
         $this->app->alias(Cybersource::class, 'cybersource');
+
+        // Deprecated (removed in 3.0): resolving services by their pre-2.4 JustGeeky class
+        // names returns the same singletons. See src/deprecated-namespace.php.
+        foreach ([Cybersource::class, ClientFactory::class, SecureAcceptance::class] as $service) {
+            $this->app->alias($service, 'JustGeeky\\LaravelCybersource\\'.substr($service, strlen('Deva7mad\\LaravelCybersource\\')));
+        }
     }
 
     public function boot(): void

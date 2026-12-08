@@ -1,6 +1,6 @@
 <?php
 
-namespace JustGeeky\LaravelCybersource\Exceptions;
+namespace Deva7mad\LaravelCybersource\Exceptions;
 
 /**
  * A correctly signed Secure Acceptance reply that is older than secure_acceptance.max_reply_age.
