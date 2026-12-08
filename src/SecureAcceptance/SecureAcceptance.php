@@ -6,6 +6,7 @@ use DateTimeInterface;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use JustGeeky\LaravelCybersource\Exceptions\ConfigurationException;
+use JustGeeky\LaravelCybersource\Exceptions\ExpiredReplyException;
 use JustGeeky\LaravelCybersource\Exceptions\InvalidSignatureException;
 
 /**
@@ -31,8 +32,12 @@ class SecureAcceptance
         #[\SensitiveParameter] private readonly ?string $secretKey,
         private readonly string $endpoint,
         private readonly string $locale = 'en',
+        private readonly ?int $maxReplyAge = null,
     ) {
     }
+
+    /** Allowed clock difference between CyberSource and this server, in seconds. */
+    public const CLOCK_SKEW = 300;
 
     public static function fromConfig(array $config): self
     {
@@ -45,6 +50,7 @@ class SecureAcceptance
             $sa['secret_key'] ?? null,
             ($sa['endpoint'] ?? null) ?: (self::ENDPOINTS[$environment] ?? self::ENDPOINTS['sandbox']),
             $sa['locale'] ?? 'en',
+            isset($sa['max_reply_age']) && $sa['max_reply_age'] !== '' ? (int) $sa['max_reply_age'] : null,
         );
     }
 
@@ -130,12 +136,46 @@ class SecureAcceptance
     }
 
     /**
-     * Verify and return a typed response, or throw InvalidSignatureException.
+     * Whether a reply is recent enough. Always true unless secure_acceptance.max_reply_age is set.
+     * When it is set, signed_date_time must be one of the signed fields and no older than that many
+     * seconds (with CLOCK_SKEW seconds of tolerance for a CyberSource clock that runs ahead).
+     */
+    public function isFresh(array $payload, ?int $now = null): bool
+    {
+        if ($this->maxReplyAge === null) {
+            return true;
+        }
+
+        $signed = explode(',', (string) ($payload['signed_field_names'] ?? ''));
+        $value = $payload['signed_date_time'] ?? null;
+
+        if (! in_array('signed_date_time', $signed, true) || ! is_string($value)) {
+            return false;
+        }
+
+        $time = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z', $value, new \DateTimeZone('UTC'));
+
+        if ($time === false) {
+            return false;
+        }
+
+        $age = ($now ?? time()) - $time->getTimestamp();
+
+        return $age <= $this->maxReplyAge && $age >= -self::CLOCK_SKEW;
+    }
+
+    /**
+     * Verify and return a typed response. Throws InvalidSignatureException when the signature
+     * does not match, or ExpiredReplyException when max_reply_age is set and the reply is too old.
      */
     public function response(array $payload): SecureAcceptanceResponse
     {
         if (! $this->verify($payload)) {
             throw new InvalidSignatureException('Secure Acceptance signature is invalid.');
+        }
+
+        if (! $this->isFresh($payload)) {
+            throw new ExpiredReplyException('Secure Acceptance reply is older than the allowed max_reply_age.');
         }
 
         $signed = array_intersect_key($payload, array_flip(explode(',', $payload['signed_field_names'])));

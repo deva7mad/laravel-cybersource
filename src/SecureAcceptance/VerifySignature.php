@@ -7,7 +7,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Rejects requests whose Secure Acceptance signature does not match.
+ * Rejects requests whose Secure Acceptance signature does not match, or (when
+ * secure_acceptance.max_reply_age is set) whose signed_date_time is too old.
  * Attach to your receipt / cancel / notification routes:
  *
  *   Route::post('/payments/cybersource/receipt', ReceiptController::class)
@@ -24,6 +25,10 @@ class VerifySignature
     {
         if (! $this->secureAcceptance->verify($request->post())) {
             abort(403, 'Invalid CyberSource signature.');
+        }
+
+        if (! $this->secureAcceptance->isFresh($request->post())) {
+            abort(403, 'Expired CyberSource reply.');
         }
 
         return $next($request);

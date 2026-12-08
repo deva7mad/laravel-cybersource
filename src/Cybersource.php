@@ -48,7 +48,7 @@ class Cybersource
      * Any SDK API class, already authenticated. Use this for endpoints the
      * package does not wrap (TMS tokens, transaction details, reporting...).
      *
-     * @template T
+     * @template T of object
      *
      * @param  class-string<T>  $apiClass
      * @return T

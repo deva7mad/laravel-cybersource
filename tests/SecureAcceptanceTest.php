@@ -4,6 +4,7 @@ namespace JustGeeky\LaravelCybersource\Tests;
 
 use Illuminate\Support\Facades\Route;
 use JustGeeky\LaravelCybersource\Exceptions\ConfigurationException;
+use JustGeeky\LaravelCybersource\Exceptions\ExpiredReplyException;
 use JustGeeky\LaravelCybersource\Exceptions\InvalidSignatureException;
 use JustGeeky\LaravelCybersource\Facades\Cybersource;
 use JustGeeky\LaravelCybersource\SecureAcceptance\SecureAcceptance;
@@ -193,5 +194,71 @@ class SecureAcceptanceTest extends TestCase
         $this->post('/receipt', $this->reply())->assertOk()->assertSee('ok');
         $this->post('/receipt', ['decision' => 'ACCEPT'] + $this->reply(['decision' => 'DECLINE']))->assertForbidden();
         $this->post('/receipt', [])->assertForbidden();
+    }
+
+    private function withMaxAge(?int $seconds): SecureAcceptance
+    {
+        config(['cybersource.secure_acceptance.max_reply_age' => $seconds]);
+        $this->app->forgetInstance(SecureAcceptance::class);
+
+        return $this->app->make(SecureAcceptance::class);
+    }
+
+    #[Test]
+    public function age_check_is_off_by_default(): void
+    {
+        $old = $this->reply(['signed_date_time' => '2001-01-01T00:00:00Z']);
+
+        $this->assertTrue($this->sa()->isFresh($old));
+        $this->assertTrue($this->sa()->response($old)->accepted());
+    }
+
+    #[Test]
+    public function age_check_accepts_recent_and_rejects_old_replies(): void
+    {
+        $sa = $this->withMaxAge(900);
+        $now = strtotime('2026-12-08T12:00:00Z');
+
+        $this->assertTrue($sa->isFresh($this->reply(['signed_date_time' => '2026-12-08T11:50:00Z']), $now));
+        $this->assertTrue($sa->isFresh($this->reply(['signed_date_time' => '2026-12-08T12:04:00Z']), $now), 'small clock skew is tolerated');
+        $this->assertFalse($sa->isFresh($this->reply(['signed_date_time' => '2026-12-08T11:44:59Z']), $now));
+        $this->assertFalse($sa->isFresh($this->reply(['signed_date_time' => '2026-12-08T12:10:00Z']), $now), 'far future is rejected');
+        $this->assertFalse($sa->isFresh($this->reply(['signed_date_time' => 'not-a-date']), $now));
+    }
+
+    #[Test]
+    public function age_check_requires_signed_date_time_to_be_signed(): void
+    {
+        $sa = $this->withMaxAge(900);
+        $reply = $this->reply();
+        unset($reply['signed_date_time']);
+        $reply['signed_field_names'] = str_replace('signed_date_time,', '', $reply['signed_field_names']);
+        $reply['signed_date_time'] = gmdate('Y-m-d\TH:i:s\Z');
+
+        $this->assertFalse($sa->isFresh($reply));
+    }
+
+    #[Test]
+    public function expired_replies_throw_and_are_blocked_by_middleware(): void
+    {
+        $sa = $this->withMaxAge(900);
+        $old = $this->reply(['signed_date_time' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600)]);
+        $fresh = $this->reply(['signed_date_time' => gmdate('Y-m-d\TH:i:s\Z')]);
+
+        $this->assertTrue($sa->response($fresh)->accepted());
+
+        Route::post('/receipt', fn () => 'ok')->middleware(VerifySignature::class);
+        $this->post('/receipt', $fresh)->assertOk();
+        $this->post('/receipt', $old)->assertForbidden();
+
+        $this->expectException(ExpiredReplyException::class);
+        $sa->response($old);
+    }
+
+    #[Test]
+    public function max_reply_age_reads_env_strings(): void
+    {
+        $this->assertTrue(SecureAcceptance::fromConfig(['secure_acceptance' => ['max_reply_age' => '']])->isFresh([]));
+        $this->assertFalse(SecureAcceptance::fromConfig(['secure_acceptance' => ['max_reply_age' => '60']])->isFresh([]));
     }
 }

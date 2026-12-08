@@ -30,7 +30,7 @@ class ClientFactory
     /**
      * Build any SDK API class (e.g. \CyberSource\Api\PaymentsApi) wired with credentials.
      *
-     * @template T
+     * @template T of object
      *
      * @param  class-string<T>  $apiClass
      * @return T

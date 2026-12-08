@@ -4,8 +4,28 @@ on:
   push:
     branches: [master]
   pull_request:
+  # Weekly, so a new CyberSource SDK release (allowed by ~0.0.79) that breaks us shows up fast.
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
 
 jobs:
+  phpstan:
+    runs-on: ubuntu-latest
+    name: PHPStan
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, gmp, mbstring, openssl, json
+          coverage: none
+
+      - run: composer update --prefer-dist --no-interaction --no-progress
+
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
   tests:
     runs-on: ubuntu-latest
     strategy:
